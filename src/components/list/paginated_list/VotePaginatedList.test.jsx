@@ -1484,6 +1484,75 @@ describe("VotePaginatedList", () => {
 		expect(screen.getByText("Third item")).toBeTruthy();
 	});
 
+	it("should skip entries whose voteableIdFormat returns undefined", async () => {
+		httpClient.get.mockResolvedValue({
+			status: 200,
+			data: {
+				success: true,
+				data: [
+					{ entry_key: "proposal_1", id: 1, name: "Proposal" },
+					{ entry_key: "reply_1", id: 1, name: "Reply" },
+				],
+			},
+		});
+
+		await act(async () => {
+			render(
+				<BrowserRouter>
+					<ConfigProvider config={{}}>
+						<IntlProvider locale="en">
+							<ListProvider>
+								<IconProvider library={regularIcons}>
+									<ResponsiveProvider>
+										<DataProviderContext.Provider
+											value={{ dataProvider: data }}
+										>
+											<AuthContext.Provider
+												value={{ currentUser: currentUser, isLoggedIn: true }}
+											>
+												<ModalProvider>
+													<VotePaginatedList
+														currentListId={"mixedList"}
+														resource={"/items"}
+														voteableType={"Proposal"}
+														voteableIdFormat={(entry) =>
+															entry.name === "Reply" ? undefined : entry.id
+														}
+														uniqueIdKey={"entry_key"}
+														loadingComponent={null}
+														resourcePropName={"item"}
+														perPage={10}
+														withPagination={false}
+														countless={true}
+														display="column"
+													>
+														<ListItem />
+													</VotePaginatedList>
+												</ModalProvider>
+											</AuthContext.Provider>
+										</DataProviderContext.Provider>
+									</ResponsiveProvider>
+								</IconProvider>
+							</ListProvider>
+						</IntlProvider>
+					</ConfigProvider>
+				</BrowserRouter>,
+			);
+		});
+
+		expect(screen.getByText("Proposal")).toBeTruthy();
+		expect(screen.getByText("Reply")).toBeTruthy();
+
+		// Only the proposal is registered in the list's vote scope: the reply id is
+		// not appended, so the votes request carries a single voteable_id.
+		const votesCall = httpClient.get.mock.calls.find(([url]) =>
+			String(url).includes("/votes"),
+		);
+		expect(votesCall).toBeTruthy();
+		expect(String(votesCall[0])).toContain("voteable_id=1");
+		expect(String(votesCall[0])).not.toContain("voteable_id=1,");
+	});
+
 	it("should call onElementsLoad if passed as props", async () => {
 		httpClient.get.mockResolvedValue({
 			status: 200,
