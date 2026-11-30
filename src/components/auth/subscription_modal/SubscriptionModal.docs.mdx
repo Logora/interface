@@ -35,4 +35,4 @@ import { SubscriptionModal } from '@logora/debate.auth.subscription_modal';
 
 Without `url`, no button is displayed. The layout matches the SSO login modal: the client logo (`config.logo_url`, or a default icon), a bold title, the text and the button.
 
-`useAuthRequired` shows this modal with `config[module].subscriptionModal` when the module sets `subscribersOnly: true` and the current user is not a subscriber. For visitors it also passes `onLogin`, which opens the login flow.
+`useAuthRequired` shows this modal with `config[module].subscriptionModal` when the module sets `subscribersOnly: true` and the current user is not a subscriber. For visitors it also passes `onLogin`, which opens the login flow. For SSO clients (`config.auth.type` other than `form`/`social`, with `config.auth.login_url`, without `disableLoginModal`), the link goes straight to the login page (same redirect and tracking parameters as `SSOForm`) and `onLogin` is not called.
