@@ -1,7 +1,6 @@
 import { utf8ToBase64url } from "@logora/debate/auth/use_auth";
-import { useLocation } from "react-router";
+import { useInRouterContext, useLocation } from "react-router";
 
-// Builds the SSO login/signup link (redirect and tracking parameters, or OAuth2 dialog URL).
 export const useAuthLink = ({
 	authType,
 	clientId,
@@ -10,7 +9,7 @@ export const useAuthLink = ({
 	redirectParameter = "logora_redirect",
 	trackingParameters = {},
 }) => {
-	const location = useLocation();
+	const location = useInRouterContext() ? useLocation() : globalThis.location;
 
 	const getLinkWithRedirect = (url) => {
 		if (typeof window !== "undefined") {

@@ -1,5 +1,5 @@
 import { Button } from "@logora/debate/action/button";
-import { useAuthLink } from "@logora/debate/auth/sso_form";
+import { useAuthLink } from "../sso_form/useAuthLink";
 import { useConfig } from "@logora/debate/data/config_provider";
 import { Modal } from "@logora/debate/dialog/modal";
 import { Icon } from "@logora/debate/icons/icon";
@@ -20,7 +20,6 @@ export const SubscriptionModal = ({ title, text, buttonLabel, url, onLogin }) =>
 		redirectParameter: auth.redirectParameter,
 		trackingParameters: auth.trackingParameters,
 	});
-	// SSO clients go straight to their login page: the SSO login modal looks the same as this one.
 	const ssoLoginUrl =
 		auth.login_url &&
 		auth.type !== "form" &&

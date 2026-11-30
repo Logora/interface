@@ -93,6 +93,26 @@ describe("SubscriptionModal", () => {
 		expect(onLogin).not.toHaveBeenCalled();
 	});
 
+	it("renders outside a router", () => {
+		render(
+			<ConfigProvider
+				config={{ auth: { type: "jwt", login_url: "https://example.com/login" } }}
+			>
+				<IntlProvider locale="en">
+					<IconProvider library={regularIcons}>
+						<ModalProvider>
+							<SubscriptionModal onLogin={vi.fn()} />
+						</ModalProvider>
+					</IconProvider>
+				</IntlProvider>
+			</ConfigProvider>,
+		);
+
+		expect(
+			screen.getByText("Sign in").closest("a").getAttribute("href"),
+		).toContain("https://example.com/login");
+	});
+
 	it("keeps the login modal when the client handles login itself", () => {
 		const onLogin = vi.fn();
 		renderModal(
