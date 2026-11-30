@@ -7,10 +7,12 @@ export const VotePaginatedList = (props) => {
 		if (props.onElementsLoad) {
 			props.onElementsLoad(elements);
 		}
+		// A mixed list can hold entries that are not voted in this scope (e.g. replies
+		// next to proposals): voteableIdFormat may skip them by returning undefined.
 		context.addVoteableIds(
-			elements.map((e) =>
-				props.voteableIdFormat ? props.voteableIdFormat(e) : e.id,
-			),
+			elements
+				.map((e) => (props.voteableIdFormat ? props.voteableIdFormat(e) : e.id))
+				.filter((id) => id !== undefined && id !== null),
 		);
 	};
 
