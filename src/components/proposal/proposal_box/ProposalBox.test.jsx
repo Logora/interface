@@ -10,6 +10,7 @@ import { ToastProvider } from "@logora/debate/dialog/toast_provider";
 import { ResponsiveProvider } from "@logora/debate/hooks/use_responsive";
 import { IconProvider } from "@logora/debate/icons/icon_provider";
 import * as regularIcons from "@logora/debate/icons/regular_icons";
+import { InputProvider } from "@logora/debate/input/input_provider";
 import { ListProvider } from "@logora/debate/list/list_provider";
 import { VoteProvider } from "@logora/debate/vote/vote_provider";
 import { render, screen, waitFor } from "@testing-library/react";
@@ -98,9 +99,11 @@ const Providers = ({ children, config = baseConfig }) => (
 							<ListProvider>
 								<ToastProvider>
 									<VoteProvider>
-										<IconProvider library={regularIcons}>
-											<IntlProvider locale="en">{children}</IntlProvider>
-										</IconProvider>
+										<InputProvider>
+											<IconProvider library={regularIcons}>
+												<IntlProvider locale="en">{children}</IntlProvider>
+											</IconProvider>
+										</InputProvider>
 									</VoteProvider>
 								</ToastProvider>
 							</ListProvider>
@@ -169,5 +172,41 @@ describe("ProposalBox", () => {
 
 		expect(upvoteButton).toHaveClass("disabled");
 		expect(downvoteButton).toHaveClass("disabled");
+	});
+
+	it("should not offer to reply by default", () => {
+		renderProposal({ proposal });
+
+		expect(screen.queryByTestId("action-reply-button")).not.toBeInTheDocument();
+	});
+
+	it("should offer to reply when enableReplies is set", () => {
+		renderProposal({ proposal, enableReplies: true });
+
+		expect(screen.getByTestId("action-reply-button")).toBeInTheDocument();
+	});
+
+	it("should open the reply form when the reply action is clicked", async () => {
+		renderProposal({ proposal, enableReplies: true });
+
+		await userEvent.click(screen.getByTestId("action-reply-button"));
+
+		expect(await screen.findByTestId("argument-input")).toBeInTheDocument();
+	});
+
+	it("should show the number of replies under the proposal", () => {
+		const repliedProposal = generateProposal({
+			number_replies: 2,
+			replies_authors: [
+				{
+					image_url: faker.image.avatarGitHub(),
+					full_name: faker.person.fullName(),
+					role: "contributor",
+				},
+			],
+		});
+		renderProposal({ proposal: repliedProposal, enableReplies: true });
+
+		expect(screen.getByText(/View answers/)).toBeInTheDocument();
 	});
 });
