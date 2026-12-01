@@ -641,9 +641,10 @@ describe("ArgumentInput", () => {
 
 		const editor = getByRole("textbox");
 		await act(async () => {
-			await new Promise((r) => setTimeout(r, 0));
+			await new Promise((r) => setTimeout(r, 100));
 		});
 		expect(document.activeElement).toBe(editor);
+		expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
 	});
 
 	it("should store the pending reply before requiring authentication", async () => {

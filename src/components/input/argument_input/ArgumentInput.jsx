@@ -145,7 +145,6 @@ export const ArgumentInput = ({
 		if (activeOnInit) {
 			handleTextEditorActivation();
 			setShouldAutoFocus(true);
-			scrollToEditor();
 		}
 	}, [activeOnInit]);
 
