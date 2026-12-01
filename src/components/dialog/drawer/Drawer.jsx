@@ -58,11 +58,9 @@ export const Drawer = ({
 		}
 	}, [location]);
 
-	// In-drawer navigation (MemoryRouter) keeps the container's scroll position,
-	// so each new page would open where the previous one was scrolled.
 	useEffect(() => {
-		if (!isdrawerOpen || location?.hash) return;
-		const container = headerRef.current?.parentElement; // nav.EZDrawer__container
+		if (!isdrawerOpen) return;
+		const container = headerRef.current?.parentElement;
 		if (container) container.scrollTop = 0;
 	}, [location?.pathname, location?.search, isdrawerOpen]);
 

@@ -27,8 +27,11 @@ describe("Drawer scroll reset", () => {
 				<button type="button" onClick={() => navigate("/page-2")}>
 					next
 				</button>
-				<button type="button" onClick={() => navigate("/page-2#anchor")}>
+				<button type="button" onClick={() => navigate("/page-1#anchor")}>
 					anchor
+				</button>
+				<button type="button" onClick={() => navigate("/page-2#argument_12")}>
+					other page anchor
 				</button>
 			</>
 		);
@@ -63,7 +66,17 @@ describe("Drawer scroll reset", () => {
 		expect(drawer.scrollTop).toBe(0);
 	});
 
-	it("keeps scroll position when navigating to an anchor", () => {
+	it("scrolls back to top when opening another page with an anchor", () => {
+		renderDrawer();
+		const drawer = document.querySelector(".EZDrawer__container");
+		drawer.scrollTop = 500;
+
+		fireEvent.click(screen.getByText("other page anchor"));
+
+		expect(drawer.scrollTop).toBe(0);
+	});
+
+	it("keeps scroll position for an anchor on the same page", () => {
 		renderDrawer();
 		const drawer = document.querySelector(".EZDrawer__container");
 		drawer.scrollTop = 500;
