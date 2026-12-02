@@ -27,6 +27,17 @@
     }
 }
 
+.proposalWithReplies {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+
+	.proposalBoxContainer {
+		flex: 1 1 auto;
+		height: auto;
+	}
+}
+
 .proposalReplies {
 	display: flex;
 	flex-direction: column;
