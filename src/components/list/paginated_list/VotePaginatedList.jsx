@@ -8,9 +8,9 @@ export const VotePaginatedList = (props) => {
 			props.onElementsLoad(elements);
 		}
 		context.addVoteableIds(
-			elements
-				.map((e) => (props.voteableIdFormat ? props.voteableIdFormat(e) : e.id))
-				.filter((id) => id !== undefined && id !== null),
+			elements.map((e) =>
+				props.voteableIdFormat ? props.voteableIdFormat(e) : e.id,
+			),
 		);
 	};
 
