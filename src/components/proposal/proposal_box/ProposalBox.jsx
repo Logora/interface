@@ -206,15 +206,17 @@ export const ProposalBox = ({
 							/>
 						</ContentFooter>
 					)}
-				</div>
-				{showReplies && (
-					<div className={styles.proposalReplies}>
+					{showReplies && (
 						<ReplyFooter
 							numberReplies={proposal.number_replies || 0}
 							repliesAuthors={proposal.replies_authors || []}
 							expandReplies={expandReplies}
 							onToggleReplies={() => setExpandReplies((previous) => !previous)}
 						/>
+					)}
+				</div>
+				{showReplies && (showReplyInput || expandReplies) && (
+					<div className={styles.proposalReplies}>
 						{showReplyInput && (
 							<Suspense fallback={null}>
 								<ArgumentInput
