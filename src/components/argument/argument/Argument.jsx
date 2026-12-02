@@ -60,6 +60,7 @@ export const Argument = ({
 	replyRedirectUrl,
 	hideContent = false,
 	ancestorIds = [],
+	displayAsReply = false,
 }) => {
 	const intl = useIntl();
 	const { isLoggedIn, currentUser } = useAuth();
@@ -231,7 +232,8 @@ export const Argument = ({
 					styles.argument,
 					{
 						[styles.flash]: flash,
-						[styles.argumentReply]: argument.is_reply === true,
+						[styles.argumentReply]:
+							argument.is_reply === true || displayAsReply,
 					},
 					styles[`level-${nestingLevel}`],
 					styles[

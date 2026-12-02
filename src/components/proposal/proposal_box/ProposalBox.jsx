@@ -266,6 +266,8 @@ export const ProposalBox = ({
 								>
 									<Argument
 										groupType={"Proposal"}
+										displayAsReply
+										nestingLevel={1}
 										groupName={title.translatedContent}
 										positions={[]}
 										maxNestingLevel={maxNestingLevel}
