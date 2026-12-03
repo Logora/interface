@@ -2,6 +2,7 @@ import { Argument, ReplyFooter } from "@logora/debate/argument/argument";
 import { useAuth } from "@logora/debate/auth/use_auth";
 import { useConfig } from "@logora/debate/data/config_provider";
 import { lexicalToHtml } from "@logora/debate/input/text_editor";
+import { useList } from "@logora/debate/list/list_provider";
 import { VotePaginatedList } from "@logora/debate/list/paginated_list";
 import { UserContentSkeleton } from "@logora/debate/skeleton/user_content_skeleton";
 import { SourceListItem } from "@logora/debate/source/source_list_item";
@@ -40,6 +41,7 @@ export const ProposalBox = ({
 	enableReplies = false,
 	hideFooter = false,
 	showModerationFeedback,
+	repliesThread,
 }) => {
 	const [richContent, setRichContent] = useState(null);
 	const [flash, setFlash] = useState(false);
@@ -47,6 +49,7 @@ export const ProposalBox = ({
 	const [expandReplies, setExpandReplies] = useState(false);
 	const intl = useIntl();
 	const config = useConfig();
+	const list = useList();
 	const { currentUser } = useAuth();
 	const userIsBanned = currentUser?.moderation_status === "banned";
 	const proposalId = `proposal_${proposal.id}`;
@@ -66,6 +69,20 @@ export const ProposalBox = ({
 		"content",
 		proposal.translation_entries,
 	);
+
+	useEffect(() => {
+		if (!showReplies || !Array.isArray(repliesThread)) return;
+		const firstLevelReply = repliesThread.find(
+			(reply) =>
+				reply.group_id === proposal.id &&
+				reply.group_type === "Proposal" &&
+				!reply.is_reply,
+		);
+		if (firstLevelReply) {
+			list.add(repliesListId, [firstLevelReply]);
+			setExpandReplies(true);
+		}
+	}, [repliesThread]);
 
 	useEffect(() => {
 		if (proposal.rich_content) {
@@ -274,6 +291,7 @@ export const ProposalBox = ({
 										disabled={repliesDisabled}
 										deleteListId={repliesListId}
 										enableEdition={enableEdition}
+										argumentReplies={repliesThread}
 									/>
 								</VotePaginatedList>
 							</div>
