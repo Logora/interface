@@ -38,6 +38,10 @@
 	}
 }
 
+:global(ul):has(.proposalReplies) .proposalWithReplies .proposalBoxContainer {
+	flex: 0 0 auto;
+}
+
 .proposalReplies {
 	display: flex;
 	flex-direction: column;
