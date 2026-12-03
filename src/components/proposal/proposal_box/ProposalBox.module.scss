@@ -33,9 +33,13 @@
 	height: 100%;
 
 	.proposalBoxContainer {
-		flex: 0 0 auto;
+		flex: 1 1 auto;
 		height: auto;
 	}
+}
+
+:global(ul):has(.proposalReplies) .proposalWithReplies .proposalBoxContainer {
+	flex: 0 0 auto;
 }
 
 .proposalReplies {
