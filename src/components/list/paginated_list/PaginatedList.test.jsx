@@ -1362,6 +1362,78 @@ describe("PaginatedList", () => {
 		expect(screen.getAllByTestId("list-item")).toHaveLength(7);
 	});
 
+	it("should only remove the element matching uniqueIdKey when ids collide", async () => {
+		const mixedElements = [
+			{ id: "1", entry_key: "proposal_1", name: "Proposal one" },
+			{ id: "1", entry_key: "reply_1", name: "Reply one" },
+			{ id: "2", entry_key: "proposal_2", name: "Proposal two" },
+		];
+		const mixedData = dataProvider(
+			{
+				get: () =>
+					Promise.resolve({
+						status: 200,
+						data: { success: true, data: mixedElements },
+					}),
+			},
+			"https://mock.example.api",
+		);
+
+		const RemoveElementComponent = () => {
+			const list = useList();
+			return (
+				<button
+					type="button"
+					onClick={() => list.remove("mixedList", [mixedElements[1]])}
+				>
+					Remove reply
+				</button>
+			);
+		};
+
+		await act(async () => {
+			render(
+				<BrowserRouter>
+					<IntlProvider locale="en">
+						<ResponsiveProvider>
+							<DataProviderContext.Provider value={{ dataProvider: mixedData }}>
+								<IconProvider library={regularIcons}>
+									<ListProvider>
+										<RemoveElementComponent />
+										<PaginatedList
+											currentListId={"mixedList"}
+											resource={"items"}
+											sort={"-created_at"}
+											resourcePropName={"item"}
+											perPage={10}
+											withPagination={false}
+											countless={true}
+											display="column"
+											uniqueIdKey={"entry_key"}
+										>
+											<ListItem />
+										</PaginatedList>
+									</ListProvider>
+								</IconProvider>
+							</DataProviderContext.Provider>
+						</ResponsiveProvider>
+					</IntlProvider>
+				</BrowserRouter>,
+			);
+		});
+
+		expect(screen.getAllByTestId("list-item")).toHaveLength(3);
+
+		await act(async () => {
+			await userEvent.click(screen.getByText("Remove reply"));
+		});
+
+		expect(screen.getAllByTestId("list-item")).toHaveLength(2);
+		expect(screen.getByText("Proposal one")).toBeTruthy();
+		expect(screen.queryByText("Reply one")).toBeNull();
+		expect(screen.getByText("Proposal two")).toBeTruthy();
+	});
+
 	it("should use callback if passed on pagination click", async () => {
 		const callback = vi.fn();
 
