@@ -73,6 +73,9 @@ const editedProposal = generateProposal({
 });
 
 const httpClient = {
+	get: vi.fn(() =>
+		Promise.resolve({ data: { success: true, data: [] }, headers: {} }),
+	),
 	post: vi.fn(() =>
 		Promise.resolve({ data: { success: true, data: { resource: vote } } }),
 	),
@@ -206,6 +209,51 @@ describe("ProposalBox", () => {
 			],
 		});
 		renderProposal({ proposal: repliedProposal, enableReplies: true });
+
+		expect(screen.getByText(/View answers/)).toBeInTheDocument();
+	});
+
+	it("should open the replies down to a reply targeted by a link", async () => {
+		const repliedProposal = generateProposal({ number_replies: 1 });
+		const targetedReply = {
+			id: faker.number.int(),
+			content: "The targeted reply",
+			author: proposal.author,
+			group_id: repliedProposal.id,
+			group_type: "Proposal",
+			is_reply: false,
+			created_at: new Date(),
+			upvotes: 0,
+			total_upvotes: 0,
+			number_replies: 0,
+			replies_authors: [],
+			translation_entries: [],
+			sources: [],
+		};
+		renderProposal({
+			proposal: repliedProposal,
+			enableReplies: true,
+			repliesThread: [targetedReply],
+		});
+
+		expect(await screen.findByText("The targeted reply")).toBeInTheDocument();
+		expect(screen.getByText(/Hide answers/)).toBeInTheDocument();
+	});
+
+	it("should keep its replies closed when the targeted reply belongs to another proposal", () => {
+		const repliedProposal = generateProposal({ number_replies: 1 });
+		renderProposal({
+			proposal: repliedProposal,
+			enableReplies: true,
+			repliesThread: [
+				{
+					id: 1,
+					group_id: repliedProposal.id + 1,
+					group_type: "Proposal",
+					is_reply: false,
+				},
+			],
+		});
 
 		expect(screen.getByText(/View answers/)).toBeInTheDocument();
 	});
