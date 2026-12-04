@@ -397,6 +397,28 @@ describe("Argument", () => {
 		expect(queryByText("Content deleted by the user")).toBeInTheDocument();
 	});
 
+	it("should render a removed parent as a neutral placeholder with its replies", () => {
+		const removedArgument = {
+			id: 418,
+			group_id: argument.group_id,
+			is_reply: false,
+			created_at: argument.created_at,
+			number_replies: 2,
+			replies_authors: argumentWithReplies.replies_authors.slice(0, 2),
+			is_removed: true,
+		};
+		const { queryByText, getByText } = renderArgument({
+			argument: removedArgument,
+			positions,
+			groupName,
+			nestingLevel: 0,
+		});
+
+		expect(getByText("This post was removed by moderation.")).toBeInTheDocument();
+		expect(getByText("View answers")).toBeInTheDocument();
+		expect(queryByText("Reply")).not.toBeInTheDocument();
+	});
+
 	it("should render dropdown", async () => {
 		const { getByText, getByTestId } = renderArgument({
 			argument: argument,
