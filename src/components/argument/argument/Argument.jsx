@@ -237,35 +237,44 @@ export const Argument = ({
 					},
 					styles[`level-${nestingLevel}`],
 					styles[
-					`position-${!(argument.author.role === "editor" || argument.author.role === "moderator") && positionIndex}`
+					`position-${!(argument.author?.role === "editor" || argument.author?.role === "moderator") && positionIndex}`
 					],
 				)}
 				id={componentId}
 			>
-				<ContentHeader
-					selectedContent={argument.is_selected}
-					author={argument.author}
-					tag={
-						(argument.author.role === "editor" ||
-							argument.author.role === "moderator") &&
-							argument.is_reply
-							? null
-							: position.translatedContent
-					}
-					date={argument.created_at}
-					tagClassName={styles[`headerPosition-${positionIndex}`]}
-					disableLinks={disableLinks}
-					isDeleted={argument.is_deleted}
-					showModerationFeedback={
-						showModerationFeedback ??
-						(argument.status === "rejected" &&
-							config.moderation?.showFeedback === true)
-					}
-					moderationReason={argument.moderation_entry?.moderation_reason}
-					moderationNotes={argument.moderation_entry?.moderator_notes}
-					moderationPolicyUrl={config.provider?.userGuideUrl}
-				/>
-				{argument.is_deleted ? (
+				{!argument.is_removed && (
+					<ContentHeader
+						selectedContent={argument.is_selected}
+						author={argument.author}
+						tag={
+							(argument.author.role === "editor" ||
+								argument.author.role === "moderator") &&
+								argument.is_reply
+								? null
+								: position.translatedContent
+						}
+						date={argument.created_at}
+						tagClassName={styles[`headerPosition-${positionIndex}`]}
+						disableLinks={disableLinks}
+						isDeleted={argument.is_deleted}
+						showModerationFeedback={
+							showModerationFeedback ??
+							(argument.status === "rejected" &&
+								config.moderation?.showFeedback === true)
+						}
+						moderationReason={argument.moderation_entry?.moderation_reason}
+						moderationNotes={argument.moderation_entry?.moderator_notes}
+						moderationPolicyUrl={config.provider?.userGuideUrl}
+					/>
+				)}
+				{argument.is_removed ? (
+					<div className={styles.argumentDeletedBody}>
+						{intl.formatMessage({
+							id: "argument.argument.removed_by_moderation",
+							defaultMessage: "This post was removed by moderation.",
+						})}
+					</div>
+				) : argument.is_deleted ? (
 					<div className={styles.argumentDeletedBody}>
 						{intl.formatMessage({
 							id: "info.deleted_by_user",
@@ -299,7 +308,7 @@ export const Argument = ({
 										defaultMessage: "Replying to",
 									})}
 									<span className={styles.replyingTo}>
-										{parentArgument.is_deleted
+										{parentArgument.is_deleted || parentArgument.is_removed
 											? intl.formatMessage({
 												id: "info.deleted",
 												defaultMessage: "Deleted",
@@ -373,7 +382,7 @@ export const Argument = ({
 					</>
 				)}
 
-				{!hideFooter && !argument.is_deleted && (
+				{!hideFooter && !argument.is_deleted && !argument.is_removed && (
 					<ContentFooter
 						resource={argument}
 						disabled={
