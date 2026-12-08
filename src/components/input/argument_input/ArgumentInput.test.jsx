@@ -43,17 +43,20 @@ const httpClient = {
 
 const data = dataProvider(httpClient, "https://mock.example.api");
 
+const [debateName, firstPositionName, secondPositionName] =
+	faker.helpers.uniqueArray(faker.lorem.word, 3);
+
 const debate = {
 	id: faker.number.int(),
-	name: faker.lorem.word(),
+	name: debateName,
 	positions: [
 		{
 			id: faker.number.int(),
-			name: faker.lorem.word(),
+			name: firstPositionName,
 		},
 		{
 			id: faker.number.int(),
-			name: faker.lorem.word(),
+			name: secondPositionName,
 		},
 	],
 };
