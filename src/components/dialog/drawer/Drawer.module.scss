@@ -3,6 +3,7 @@
 
 .drawer {
     overflow: auto;
+    background-color: $background-color-primary !important;
     @include media-breakpoint-down(sm) {
         width: 99% !important;
     }
