@@ -68,13 +68,23 @@ const votePositions = [
 
 const data = dataProvider(httpClient, "https://mock.example.api");
 
-const VoteBoxWrapper = ({ children, data: providerData = data, config = {} }) => {
+const VoteBoxWrapper = ({
+	children,
+	data: providerData = data,
+	config = {},
+	auth = {},
+}) => {
 	return (
 		<BrowserRouter>
 			<IntlProvider locale="en">
 				<DataProviderContext.Provider value={{ dataProvider: providerData }}>
 					<AuthContext.Provider
-						value={{ currentUser: currentUser, isLoggedIn: true, isLoggingIn: false }}
+						value={{
+							currentUser: currentUser,
+							isLoggedIn: true,
+							isLoggingIn: false,
+							...auth,
+						}}
 					>
 						<IconProvider library={regularIcons}>
 							<ToastProvider>
@@ -335,6 +345,29 @@ describe("VoteBox Component", () => {
 
 		await userEvent.click(position1);
 		expect(loadingHttpClient.post).not.toHaveBeenCalled();
+	});
+
+	it("keeps vote buttons enabled after an auth error", async () => {
+		const { getByTitle } = render(
+			<VoteBoxWrapper
+				auth={{
+					currentUser: {},
+					isLoggedIn: false,
+					isLoggingIn: true,
+					authError: true,
+				}}
+			>
+				<VoteBox
+					voteableId={debate.id}
+					voteableType={vote.voteable_type}
+					votePositions={votePositions}
+					numberVotes={debate.votes_count}
+				/>
+			</VoteBoxWrapper>,
+		);
+
+		const position1 = getByTitle("Position 1");
+		await waitFor(() => expect(position1).not.toBeDisabled());
 	});
 
 	it("should still apply a vote triggered from URL parameters once the user's vote is loaded", async () => {

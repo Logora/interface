@@ -5,7 +5,9 @@ import { httpClient } from "@logora/debate/data/http_client";
 import { useConfig } from "@logora/debate/data/config_provider";
 import { OnboardingModal, saveOnboardingBeforeLogin } from "@logora/debate/user/onboarding_modal";
 import { useAuthRequired } from "@logora/debate/hooks/use_auth_required";
+import { useToast } from "@logora/debate/dialog/toast_provider";
 import React, { useState, useEffect } from "react";
+import { useIntl } from "react-intl";
 
 const base64UrlDecode = (str) => {
 	const base64 = str.replace(/-/g, "+").replace(/_/g, "/");
@@ -59,7 +61,14 @@ export const AuthInitializer = ({ authUrl, authType, provider, assertion }) => {
 
 	const [showOnboardingModal, setShowOnboardingModal] = useState(false);
 
-	const { setAuthError } = useAuth();
+	const {
+		setAuthError,
+		setIsLoggedIn,
+		setIsLoggingIn,
+		setCurrentUser,
+	} = useAuth();
+	const intl = useIntl();
+	const { toast } = useToast() || {};
 	const { getToken, removeToken, fetchToken } = authTokenHandler(
 		httpClient,
 		authUrl,
@@ -87,6 +96,24 @@ export const AuthInitializer = ({ authUrl, authType, provider, assertion }) => {
 		}
 	}, []);
 
+	const showAuthErrorToast = () => {
+		toast?.(
+			intl.formatMessage({
+				id: "auth.sso_form.error",
+				defaultMessage:
+					"An error occurred during sign in. Please try again in a few moments.",
+			}),
+			{ type: "error" },
+		);
+	};
+
+	const resetAuthState = () => {
+		setIsLoggedIn(false);
+		setIsLoggingIn(false);
+		setCurrentUser({});
+		removeToken();
+	};
+
 	const checkAuth = () => {
 		const authProvider = getAuthProvider();
 		const tokenObject = getToken();
@@ -110,18 +137,31 @@ export const AuthInitializer = ({ authUrl, authType, provider, assertion }) => {
 				const isJWT = authType !== "social" && authType !== "oauth2_server";
 				if (isJWT && config.auth?.showOnboardingBeforeLogin === true) {
 					// Log in existing users only; the account is created after consent in handleConsentConfirmed
+					setAuthError(false);
+					setIsLoggingIn(true);
 					fetchToken({ ...authParams, create_user: false })
 						.then(() => fetchUser())
+						.then((result) => {
+							if (result?.error) {
+								showAuthErrorToast();
+							}
+						})
 						.catch((error) => {
 							if (error?.response?.data?.error_description === "user_not_found") {
 								setShowOnboardingModal(true);
 							} else {
 								setAuthError(error);
+								resetAuthState();
+								showAuthErrorToast();
 							}
 						});
 					return;
 				}
-				loginUser(authParams);
+				loginUser(authParams).then((result) => {
+					if (result?.error) {
+						showAuthErrorToast();
+					}
+				});
 			}
 		} else {
 			logoutUser();

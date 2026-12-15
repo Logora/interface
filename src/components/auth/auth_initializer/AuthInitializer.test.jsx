@@ -2,8 +2,10 @@ import { AuthProvider } from "@logora/debate/auth/use_auth";
 import { httpClient } from "@logora/debate/data/http_client";
 import { ConfigProvider } from "@logora/debate/data/config_provider";
 import { DataProviderContext } from "@logora/debate/data/data_provider";
+import { ToastProvider } from "@logora/debate/dialog/toast_provider";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
+import { IntlProvider } from "react-intl";
 import { AuthInitializer, decodeJwtPayload } from "./AuthInitializer";
 
 vi.mock("@logora/debate/data/http_client", () => ({
@@ -59,18 +61,43 @@ describe("AuthInitializer with showOnboardingBeforeLogin", () => {
 	const assertion = `${base64Url({ alg: "HS256" })}.${base64Url({ first_name: "Jane", last_name: "Doe" })}.sig`;
 	const config = { shortname: "myapp", auth: { type: "jwt", showOnboardingBeforeLogin: true } };
 
-	const renderInitializer = (dataProvider, token = assertion) =>
+	const renderInitializer = (dataProvider, token = assertion, options = {}) =>
 		render(
-			<ConfigProvider config={config}>
-				<DataProviderContext.Provider value={{ dataProvider }}>
-					<AuthProvider>
-						<AuthInitializer authUrl="https://auth.com/" authType="jwt" provider="myapp" assertion={token} />
-					</AuthProvider>
-				</DataProviderContext.Provider>
-			</ConfigProvider>,
+			<IntlProvider locale="en">
+				<ConfigProvider config={options.config || config}>
+					<DataProviderContext.Provider value={{ dataProvider }}>
+						<ToastProvider>
+							<AuthProvider>
+								<AuthInitializer
+									authUrl="https://auth.com/"
+									authType={options.authType || "jwt"}
+									provider="myapp"
+									assertion={token}
+								/>
+							</AuthProvider>
+						</ToastProvider>
+					</DataProviderContext.Provider>
+				</ConfigProvider>
+			</IntlProvider>,
 		);
 
 	const me = () => ({ getOneWithToken: vi.fn().mockResolvedValue({ data: { success: true, data: { resource: { slug: "jane" } } } }) });
+
+	beforeAll(() => {
+		Object.defineProperty(window, "matchMedia", {
+			writable: true,
+			value: vi.fn().mockImplementation((query) => ({
+				matches: false,
+				media: query,
+				onchange: null,
+				addListener: vi.fn(),
+				removeListener: vi.fn(),
+				addEventListener: vi.fn(),
+				removeEventListener: vi.fn(),
+				dispatchEvent: vi.fn(),
+			})),
+		});
+	});
 
 	beforeEach(() => {
 		vi.clearAllMocks();
@@ -166,5 +193,54 @@ describe("AuthInitializer with showOnboardingBeforeLogin", () => {
 
 			expect(await screen.findByTestId("onboarding-modal")).toBeTruthy();
 		});
+	});
+});
+
+describe("AuthInitializer with oauth2_server", () => {
+	const oauthConfig = { shortname: "myapp", auth: { type: "oauth2_server" } };
+
+	beforeEach(() => {
+		vi.clearAllMocks();
+		localStorage.clear();
+		window.history.replaceState({}, "", "/?code=sso-code");
+	});
+
+	afterEach(() => {
+		window.history.replaceState({}, "", "/");
+	});
+
+	it("shows a toast when the SSO token exchange fails", async () => {
+		httpClient.post.mockRejectedValue({
+			response: {
+				status: 400,
+				data: { error: "invalid_grant", error_description: "email_unavailable" },
+			},
+		});
+		const dataProvider = { getOneWithToken: vi.fn() };
+
+		render(
+			<IntlProvider locale="en">
+				<ConfigProvider config={oauthConfig}>
+					<DataProviderContext.Provider value={{ dataProvider }}>
+						<ToastProvider>
+							<AuthProvider>
+								<AuthInitializer
+									authUrl="https://auth.com/"
+									authType="oauth2_server"
+									provider="myapp"
+								/>
+							</AuthProvider>
+						</ToastProvider>
+					</DataProviderContext.Provider>
+				</ConfigProvider>
+			</IntlProvider>,
+		);
+
+		await waitFor(() => expect(httpClient.post).toHaveBeenCalled());
+		const toastMessages = await screen.findAllByText(
+			"An error occurred during sign in. Please try again in a few moments.",
+		);
+		expect(toastMessages.length).toBeGreaterThan(0);
+		expect(dataProvider.getOneWithToken).not.toHaveBeenCalled();
 	});
 });
