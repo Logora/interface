@@ -16,6 +16,7 @@ export const DebateBox = ({ debate }) => {
 	const intl = useIntl();
 	const { isMobile } = useResponsive();
 	const votesCount = debate.votes_count ?? {};
+	const participants = debate.participants ?? [];
 	const totalVotes =
 		votesCount.total ||
 		Object.values(votesCount).reduce(
@@ -163,7 +164,7 @@ export const DebateBox = ({ debate }) => {
 				</div>
 				<div className={styles.debateBoxFooter}>
 					<div className={styles.debateParticipantsBox}>
-						{debate.participants.length === 0 ? (
+						{participants.length === 0 ? (
 							<span className={styles.debateParticipantsEmpty}>
 								{intl.formatMessage({
 									id: "debate.debate_box.fallback_no_participants",
@@ -172,7 +173,7 @@ export const DebateBox = ({ debate }) => {
 							</span>
 						) : (
 							<>
-								{debate.participants.map(displayParticipant)}
+								{participants.map(displayParticipant)}
 								{debate.participants_count > 3 && (
 									<div className={styles.debateParticipantItem}>
 										<Tooltip
