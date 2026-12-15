@@ -111,6 +111,16 @@ describe("ContentFooter", () => {
 		expect(queryByText("Delete content")).toBeInTheDocument();
 	});
 
+	it("should hide action labels in compact mode", () => {
+		const { queryByText, queryByTestId } = renderWithIconProvider(
+			<DefaultContentFooter compact />,
+		);
+
+		expect(queryByText("Reply")).toBeNull();
+		expect(queryByText("Share")).toBeNull();
+		expect(queryByTestId("reply-button")).toBeInTheDocument();
+	});
+
 	it("should render correctly with a disconnected user", async () => {
 		const { queryByText, queryByTestId } = render(
 			<IntlProvider locale="en">

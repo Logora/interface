@@ -11,11 +11,15 @@
     font-weight: theme.$font-weight-normal;
     font-variation-settings: theme.$font-variation-normal;
     text-align: left;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .editorInner {
     background: theme.$background-color-primary;
     position: relative;
+    min-width: 0;
+    max-width: 100%;
     &.editorInnerInactive {
         display: flex !important;
         justify-content: space-between !important;
@@ -120,6 +124,9 @@ pre::-webkit-scrollbar-thumb {
     display: flex !important;
     justify-content: flex-start !important;
     align-items: center !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     @include spacing.mt(2, xs);
     @include spacing.px(0, xs);
     @include spacing.py(2, xs);
@@ -129,7 +136,10 @@ pre::-webkit-scrollbar-thumb {
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
-    align-items: flex-start !important;
+    align-items: stretch !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     @include spacing.px(0, xs);
     @include spacing.py(0, xs);
 }

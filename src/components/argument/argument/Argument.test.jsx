@@ -75,7 +75,8 @@ const httpClient = {
 			resolve(response);
 		});
 	},
-	patch: () => null,
+	patch: () =>
+		Promise.resolve({ data: { success: true, data: { resource: vote } } }),
 	delete: (url, data, config) =>
 		new Promise((resolve) => resolve({ data: { success: true, data: {} } })),
 };
@@ -450,6 +451,40 @@ describe("Argument", () => {
 		});
 		expect(getByText("1")).toBeInTheDocument();
 		expect(queryByText("0")).not.toBeInTheDocument();
+	});
+
+	it("should vote up and down on a proposal reply", async () => {
+		const proposalReply = createArgument({
+			id: 426,
+			group_type: "Proposal",
+			is_reply: false,
+			upvotes: 3,
+			total_upvotes: 3,
+			total_downvotes: 1,
+		});
+		const { getByTestId, queryByTestId, queryByText } = renderArgument({
+			argument: proposalReply,
+			positions: [],
+			groupType: "Proposal",
+			nestingLevel: 1,
+			displayAsReply: true,
+		});
+
+		expect(queryByTestId("vote-button")).not.toBeInTheDocument();
+		expect(getByTestId("upvote-button")).toHaveTextContent("3");
+		expect(getByTestId("downvote-button")).toHaveTextContent("1");
+
+		await act(async () => {
+			await userEvent.click(getByTestId("upvote-button"));
+		});
+		expect(queryByText("4")).toBeInTheDocument();
+		expect(getByTestId("downvote-button")).toHaveTextContent("1");
+
+		await act(async () => {
+			await userEvent.click(getByTestId("downvote-button"));
+		});
+		expect(queryByText("3")).toBeInTheDocument();
+		expect(queryByText("2")).toBeInTheDocument();
 	});
 
 	it("should render argument input", async () => {

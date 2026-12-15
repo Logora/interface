@@ -1013,6 +1013,32 @@ describe("ArgumentInput", () => {
 		expect(screen.queryByText("I write an argument")).not.toBeInTheDocument();
 	});
 
+	it("should remove the local draft after a successful submission", async () => {
+		const storageKey = `TextEditor:content_Argument${debate.id}`;
+		window.localStorage.setItem(
+			storageKey,
+			JSON.stringify({ editorState: JSON.stringify(writtenContent) }),
+		);
+		const submissionCallback = vi.fn();
+
+		render(
+			<InputWithProviders provider={data} onSubmit={submissionCallback} />,
+		);
+
+		await act(async () => {
+			await userEvent.click(screen.getByTestId("argument-input"));
+		});
+		expect(await screen.findByText("I write an argument")).toBeInTheDocument();
+
+		await act(async () => {
+			await userEvent.click(screen.getByTestId("submit-button"));
+		});
+
+		expect(submissionCallback).toHaveBeenCalledTimes(1);
+		expect(window.localStorage.getItem(storageKey)).toBeNull();
+		window.localStorage.removeItem(storageKey);
+	});
+
 	it("should keep the content when the API reports a failed creation", async () => {
 		const submissionCallback = vi.fn();
 		const post = vi.fn(() => Promise.resolve({ data: { success: false } }));

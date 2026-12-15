@@ -44,6 +44,7 @@ export const ContentFooter = ({
 	containerClassName,
 	voteActionClassName,
 	replyRedirectUrl,
+	compact = false,
 }) => {
 	const intl = useIntl();
 	const config = useConfig();
@@ -109,8 +110,15 @@ export const ContentFooter = ({
 		}
 	};
 
+	const showActionText =
+		!compact && !(elementWidth < SHOW_ACTION_TEXT_MIN_WIDTH);
+
 	return (
-		<div className={cx(styles.container, containerClassName)}>
+		<div
+			className={cx(styles.container, containerClassName, {
+				[styles.compact]: compact,
+			})}
+		>
 			<div
 				onKeyDown={(e) => {
 					if (e.key === "Enter" || e.key === " ") {
@@ -138,7 +146,7 @@ export const ContentFooter = ({
 								height={17}
 								width={17}
 							/>
-							{!(elementWidth < SHOW_ACTION_TEXT_MIN_WIDTH) && (
+							{showActionText && (
 								<span className={styles.replyText}>
 									{intl.formatMessage({
 										id: "user_content.content_footer.reply",
@@ -160,7 +168,7 @@ export const ContentFooter = ({
 								height={17}
 								width={17}
 							/>
-							{!(elementWidth < SHOW_ACTION_TEXT_MIN_WIDTH) && (
+							{showActionText && (
 								<span className={styles.replyText}>
 									{intl.formatMessage({
 										id: "user_content.content_footer.reply",
@@ -179,7 +187,7 @@ export const ContentFooter = ({
 					shareText={shareText}
 					showShareCode={showShareCode}
 					shareCode={shareCode}
-					showText={!(elementWidth < SHOW_ACTION_TEXT_MIN_WIDTH) && showShareText}
+					showText={showActionText && showShareText}
 					iconSize={17}
 					popoverPosition={"top"}
 				/>

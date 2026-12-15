@@ -10,6 +10,17 @@
     align-items: center;
     justify-content: space-between;
     gap: spacing.$spacer-lg;
+    min-width: 0;
+    max-width: 100%;
+
+    &.compact {
+        gap: spacing.$spacer-xxs;
+        flex-wrap: wrap;
+
+        > * {
+            min-width: 0;
+        }
+    }
 
     @include display.media-breakpoint-down(sm) {
         font-size: theme.$font-size-normal;
@@ -24,6 +35,8 @@
 
 .voteAction {
     padding: 0 !important;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .moreAction {

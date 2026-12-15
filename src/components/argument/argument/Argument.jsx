@@ -18,6 +18,7 @@ import {
 } from "@logora/debate/util/pending_reply";
 import { ContentFooter } from "@logora/debate/user_content/content_footer";
 import { ContentHeader } from "@logora/debate/user_content/content_header";
+import { UpDownVoteBox } from "@logora/debate/vote/up_down_vote_box";
 import { VoteButton } from "@logora/debate/vote/vote_button";
 import cx from "classnames";
 import React, {
@@ -426,19 +427,35 @@ export const Argument = ({
 						enableReport={!(argument.score === 100 && argument.manual_score)}
 						enableEdition={enableEdition}
 						enableDeletion={enableDeletion}
+						compact={nestingLevel > 0 || argument.is_reply || displayAsReply}
 					>
-						<VoteButton
-							voteableType={"Message"}
-							voteableId={argument.id}
-							totalUpvote={argument.upvotes}
-							totalDownvote={0}
-							activeClassName={styles[`voteButtonPosition-${positionIndex}`]}
-							disabled={
-								argument.status === "rejected" ||
-								currentUser?.id === argument?.author?.id ||
-								userIsBanned
-							}
-						/>
+						{groupType === "Proposal" ? (
+							<UpDownVoteBox
+								voteableType={"Message"}
+								voteableId={argument.id}
+								totalUpvote={argument.total_upvotes}
+								totalDownvote={argument.total_downvotes}
+								disabled={
+									argument.status === "rejected" ||
+									currentUser?.id === argument?.author?.id ||
+									userIsBanned
+								}
+								hideDownvotes={config?.actions?.hideDownvotes}
+							/>
+						) : (
+							<VoteButton
+								voteableType={"Message"}
+								voteableId={argument.id}
+								totalUpvote={argument.upvotes}
+								totalDownvote={0}
+								activeClassName={styles[`voteButtonPosition-${positionIndex}`]}
+								disabled={
+									argument.status === "rejected" ||
+									currentUser?.id === argument?.author?.id ||
+									userIsBanned
+								}
+							/>
+						)}
 					</ContentFooter>
 				)}
 				{!hideFooter && !hideReplies && (

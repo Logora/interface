@@ -33,6 +33,7 @@
     flex-direction: column !important;
     justify-content: center !important;
     gap: spacing.$spacer-xs;
+    min-width: 0;
 }
 
 .userPosition {
@@ -49,9 +50,16 @@
     flex-direction: column !important;
     align-items: flex-start !important;
     gap: spacing.$spacer-lg;
+    min-width: 0;
+    width: 100%;
 
     &.argumentTextInputBoxisTablet {
         flex-direction: row !important;
+
+        .textEditorBox {
+            flex: 1 1 0;
+            min-width: 0;
+        }
     }
 
     @include display.media-breakpoint-down(xs) {
@@ -79,6 +87,8 @@
 
 .textEditorBox {
     width: 100%;
+    min-width: 0;
+    flex: 1 1 auto;
     @include spacing.pt(2, sm);
     @include spacing.pt(0, xs);
 }
@@ -157,6 +167,8 @@
 }
 
 .replyTextEditorBox {
+    flex: 1 1 0;
+    min-width: 0;
     @include spacing.pt(0, xs);
 }
 
