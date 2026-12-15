@@ -98,6 +98,9 @@ export const ArgumentInput = ({
 	const urlParams = new URLSearchParams(
 		typeof window !== "undefined" ? window.location.search : location.search,
 	);
+	const draftUid = parentId
+		? `Reply${groupId}_${parentId}`
+		: `Argument${groupId}`;
 
 	useEffect(() => {
 		setInputDisabledForVisitors(
@@ -188,6 +191,13 @@ export const ArgumentInput = ({
 		} else {
 			setInputContent(eElement.content);
 		}
+	};
+
+	const clearLocalDraft = () => {
+		if (typeof window === "undefined") return;
+		try {
+			window.localStorage.removeItem(`TextEditor:content_${draftUid}`);
+		} catch (e) {}
 	};
 
 	const resetInputs = () => {
@@ -345,6 +355,7 @@ export const ArgumentInput = ({
 				}),
 			).then((response) => {
 				if (response?.data?.success) {
+					clearLocalDraft();
 					if (parentId) {
 						onSubmit(response.data.data.resource);
 						toast(
@@ -602,11 +613,7 @@ export const ArgumentInput = ({
 									hideSourceAction={
 										hideSourceAction || inputDisabledForVisitors
 									}
-									uid={
-										parentId
-											? `Reply${groupId}_${parentId}`
-											: `Argument${groupId}`
-									}
+									uid={draftUid}
 									onActivation={handleTextEditorActivation}
 									showStylesControls={inputActivation}
 									disabled={

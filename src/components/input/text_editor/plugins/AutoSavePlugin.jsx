@@ -30,5 +30,11 @@ export const AutoSavePlugin = ({ storageUid, onSetContent }) => {
 		false,
 	);
 
+	useEffect(() => {
+		return () => {
+			onChange.cancel?.();
+		};
+	}, [onChange]);
+
 	return <OnChangePlugin onChange={onChange} ignoreSelectionChange />;
 };

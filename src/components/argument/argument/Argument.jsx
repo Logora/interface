@@ -18,6 +18,7 @@ import {
 } from "@logora/debate/util/pending_reply";
 import { ContentFooter } from "@logora/debate/user_content/content_footer";
 import { ContentHeader } from "@logora/debate/user_content/content_header";
+import { UpDownVoteBox } from "@logora/debate/vote/up_down_vote_box";
 import { VoteButton } from "@logora/debate/vote/vote_button";
 import cx from "classnames";
 import React, {
@@ -93,6 +94,9 @@ export const Argument = ({
 	const positionIndex =
 		argument.position &&
 		positions?.map((e) => e.id).indexOf(argument.position.id) + 1;
+	const isReply = argument.is_reply === true || displayAsReply;
+	const isProposalReply =
+		groupType === "Proposal" && (isReply || nestingLevel > 0);
 
 	useEffect(() => {
 		if (argumentReplies !== undefined) {
@@ -232,8 +236,8 @@ export const Argument = ({
 					styles.argument,
 					{
 						[styles.flash]: flash,
-						[styles.argumentReply]:
-							argument.is_reply === true || displayAsReply,
+						[styles.argumentReply]: isReply,
+						[styles.proposalReply]: isProposalReply,
 					},
 					styles[`level-${nestingLevel}`],
 					styles[
@@ -426,19 +430,35 @@ export const Argument = ({
 						enableReport={!(argument.score === 100 && argument.manual_score)}
 						enableEdition={enableEdition}
 						enableDeletion={enableDeletion}
+						compact={isProposalReply}
 					>
-						<VoteButton
-							voteableType={"Message"}
-							voteableId={argument.id}
-							totalUpvote={argument.upvotes}
-							totalDownvote={0}
-							activeClassName={styles[`voteButtonPosition-${positionIndex}`]}
-							disabled={
-								argument.status === "rejected" ||
-								currentUser?.id === argument?.author?.id ||
-								userIsBanned
-							}
-						/>
+						{groupType === "Proposal" ? (
+							<UpDownVoteBox
+								voteableType={"Message"}
+								voteableId={argument.id}
+								totalUpvote={argument.total_upvotes}
+								totalDownvote={argument.total_downvotes}
+								disabled={
+									argument.status === "rejected" ||
+									currentUser?.id === argument?.author?.id ||
+									userIsBanned
+								}
+								hideDownvotes={config?.actions?.hideDownvotes}
+							/>
+						) : (
+							<VoteButton
+								voteableType={"Message"}
+								voteableId={argument.id}
+								totalUpvote={argument.upvotes}
+								totalDownvote={0}
+								activeClassName={styles[`voteButtonPosition-${positionIndex}`]}
+								disabled={
+									argument.status === "rejected" ||
+									currentUser?.id === argument?.author?.id ||
+									userIsBanned
+								}
+							/>
+						)}
 					</ContentFooter>
 				)}
 				{!hideFooter && !hideReplies && (
@@ -495,12 +515,20 @@ export const Argument = ({
 						</Suspense>
 					)}
 					{extraReplies?.length > 0 && expandReplies && (
-						<div className={styles.repliesList}>
+						<div
+							className={cx(styles.repliesList, {
+								[styles.proposalRepliesList]: groupType === "Proposal",
+							})}
+						>
 							{extraReplies.map((r) => displayReply(r))}
 						</div>
 					)}
 					{expandReplies && (
-						<div className={styles.repliesList}>
+						<div
+							className={cx(styles.repliesList, {
+								[styles.proposalRepliesList]: groupType === "Proposal",
+							})}
+						>
 							<VotePaginatedList
 								voteableType={"Message"}
 								currentListId={`argument_${argument.id}_reply_list`}
@@ -524,7 +552,11 @@ export const Argument = ({
 						</div>
 					)}
 				{extraReplies?.length > 0 && !expandReplies && (
-						<div className={styles.repliesList}>
+						<div
+							className={cx(styles.repliesList, {
+								[styles.proposalRepliesList]: groupType === "Proposal",
+							})}
+						>
 							{argument.number_replies > 1 && (
 								<div className={styles.readMoreLink}>
 									<Button

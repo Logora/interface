@@ -75,7 +75,8 @@ const httpClient = {
 			resolve(response);
 		});
 	},
-	patch: () => null,
+	patch: () =>
+		Promise.resolve({ data: { success: true, data: { resource: vote } } }),
 	delete: (url, data, config) =>
 		new Promise((resolve) => resolve({ data: { success: true, data: {} } })),
 };
@@ -379,6 +380,51 @@ describe("Argument", () => {
 			`#argument_${argumentReply.id}`,
 		);
 		expect(argumentContainer).toHaveClass("argumentReply");
+		expect(argumentContainer).not.toHaveClass("proposalReply");
+	});
+
+	it("should keep the full footer on a debate reply", () => {
+		const { container, getByText } = renderArgument({
+			argument: argumentReply,
+			positions,
+			groupName,
+			groupType: "Debate",
+			nestingLevel: 2,
+		});
+
+		const argumentContainer = container.querySelector(
+			`#argument_${argumentReply.id}`,
+		);
+		expect(argumentContainer).toHaveClass("argumentReply");
+		expect(argumentContainer).not.toHaveClass("proposalReply");
+		expect(argumentContainer.querySelector(".compact")).toBeNull();
+		expect(getByText("Reply")).toBeInTheDocument();
+		expect(getByText("Share")).toBeInTheDocument();
+	});
+
+	it("should compact the footer of a proposal reply", () => {
+		const proposalReply = createArgument({
+			id: 427,
+			group_type: "Proposal",
+			is_reply: false,
+		});
+		const { container, getByTestId, queryByText } = renderArgument({
+			argument: proposalReply,
+			positions: [],
+			groupType: "Proposal",
+			nestingLevel: 1,
+			displayAsReply: true,
+		});
+
+		const argumentContainer = container.querySelector(
+			`#argument_${proposalReply.id}`,
+		);
+		expect(argumentContainer).toHaveClass("argumentReply");
+		expect(argumentContainer).toHaveClass("proposalReply");
+		expect(argumentContainer.querySelector(".compact")).toBeInTheDocument();
+		expect(getByTestId("reply-button")).toBeInTheDocument();
+		expect(queryByText("Reply")).toBeNull();
+		expect(queryByText("Share")).toBeNull();
 	});
 
 	it("should render deleted argument", () => {
@@ -450,6 +496,40 @@ describe("Argument", () => {
 		});
 		expect(getByText("1")).toBeInTheDocument();
 		expect(queryByText("0")).not.toBeInTheDocument();
+	});
+
+	it("should vote up and down on a proposal reply", async () => {
+		const proposalReply = createArgument({
+			id: 426,
+			group_type: "Proposal",
+			is_reply: false,
+			upvotes: 3,
+			total_upvotes: 3,
+			total_downvotes: 1,
+		});
+		const { getByTestId, queryByTestId, queryByText } = renderArgument({
+			argument: proposalReply,
+			positions: [],
+			groupType: "Proposal",
+			nestingLevel: 1,
+			displayAsReply: true,
+		});
+
+		expect(queryByTestId("vote-button")).not.toBeInTheDocument();
+		expect(getByTestId("upvote-button")).toHaveTextContent("3");
+		expect(getByTestId("downvote-button")).toHaveTextContent("1");
+
+		await act(async () => {
+			await userEvent.click(getByTestId("upvote-button"));
+		});
+		expect(queryByText("4")).toBeInTheDocument();
+		expect(getByTestId("downvote-button")).toHaveTextContent("1");
+
+		await act(async () => {
+			await userEvent.click(getByTestId("downvote-button"));
+		});
+		expect(queryByText("3")).toBeInTheDocument();
+		expect(queryByText("2")).toBeInTheDocument();
 	});
 
 	it("should render argument input", async () => {
