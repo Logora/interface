@@ -11,6 +11,7 @@ export const WithAd = ({
 	enableDidomi = false,
 	refresh = false,
 	refreshInterval,
+	lazyLoad = false,
 	children,
 	...rest
 }) => {
@@ -26,6 +27,7 @@ export const WithAd = ({
 					enableDidomi={enableDidomi}
 					refresh={refresh}
 					refreshInterval={refreshInterval}
+					lazyLoad={lazyLoad}
 				/>
 			)}
 		</>
