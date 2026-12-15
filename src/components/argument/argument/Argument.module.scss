@@ -14,9 +14,6 @@
 	display: flex;
 	flex-direction: column;
 	gap: spacing.$spacer;
-	min-width: 0;
-	max-width: 100%;
-	box-sizing: border-box;
 }
 
 .edited {
@@ -51,7 +48,19 @@
 
 	@for $i from 1 through 5 {
 		&.level-#{$i} {
-			margin-left: if($i == 1, 1em, 1.5em) !important;
+			margin-left: #{$i}em !important;
+		}
+	}
+
+	&.proposalReply {
+		min-width: 0;
+		max-width: 100%;
+		box-sizing: border-box;
+
+		@for $i from 1 through 5 {
+			&.level-#{$i} {
+				margin-left: if($i == 1, 1em, 1.5em) !important;
+			}
 		}
 	}
 
@@ -146,6 +155,9 @@
 
 .repliesList {
 	@include spacing.mt(2, xs);
+}
+
+.proposalRepliesList {
 	min-width: 0;
 }
 

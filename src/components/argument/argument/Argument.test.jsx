@@ -380,6 +380,51 @@ describe("Argument", () => {
 			`#argument_${argumentReply.id}`,
 		);
 		expect(argumentContainer).toHaveClass("argumentReply");
+		expect(argumentContainer).not.toHaveClass("proposalReply");
+	});
+
+	it("should keep the full footer on a debate reply", () => {
+		const { container, getByText } = renderArgument({
+			argument: argumentReply,
+			positions,
+			groupName,
+			groupType: "Debate",
+			nestingLevel: 2,
+		});
+
+		const argumentContainer = container.querySelector(
+			`#argument_${argumentReply.id}`,
+		);
+		expect(argumentContainer).toHaveClass("argumentReply");
+		expect(argumentContainer).not.toHaveClass("proposalReply");
+		expect(argumentContainer.querySelector(".compact")).toBeNull();
+		expect(getByText("Reply")).toBeInTheDocument();
+		expect(getByText("Share")).toBeInTheDocument();
+	});
+
+	it("should compact the footer of a proposal reply", () => {
+		const proposalReply = createArgument({
+			id: 427,
+			group_type: "Proposal",
+			is_reply: false,
+		});
+		const { container, getByTestId, queryByText } = renderArgument({
+			argument: proposalReply,
+			positions: [],
+			groupType: "Proposal",
+			nestingLevel: 1,
+			displayAsReply: true,
+		});
+
+		const argumentContainer = container.querySelector(
+			`#argument_${proposalReply.id}`,
+		);
+		expect(argumentContainer).toHaveClass("argumentReply");
+		expect(argumentContainer).toHaveClass("proposalReply");
+		expect(argumentContainer.querySelector(".compact")).toBeInTheDocument();
+		expect(getByTestId("reply-button")).toBeInTheDocument();
+		expect(queryByText("Reply")).toBeNull();
+		expect(queryByText("Share")).toBeNull();
 	});
 
 	it("should render deleted argument", () => {
