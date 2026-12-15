@@ -171,4 +171,16 @@ describe("DebateBox", () => {
 		expect(getByText(debateWithoutContextData.name)).toBeInTheDocument();
 		expect(container.textContent).not.toContain("%");
 	});
+
+	it("renders without participants", () => {
+		const debateWithoutParticipants = {
+			...debate,
+			participants: undefined,
+		};
+		const { getByText } = render(
+			<DefaultDebateBox debate={debateWithoutParticipants} />,
+		);
+		expect(getByText(debateWithoutParticipants.name)).toBeInTheDocument();
+		expect(getByText("No participants")).toBeInTheDocument();
+	});
 });
