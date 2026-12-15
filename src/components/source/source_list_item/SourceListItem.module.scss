@@ -6,6 +6,7 @@
     display: flex;
     align-items: center;
     max-width: 100%;
+    min-width: 0;
     width: 100%;
 }
 
@@ -13,7 +14,9 @@ a.sourceListItem {
     display: flex;
     flex-direction: row;
     justify-content: flex-start;
+    flex: 1 1 auto;
     width: 100%;
+    min-width: 0;
     box-sizing: border-box;
     font-size: theme.$font-size-extra-small;
     margin-top: 5px;
@@ -37,6 +40,8 @@ a.sourceListItem {
 .sourceListItemLink {
     display: flex;
     align-items: center;
+    flex: 1 1 auto;
+    width: 100%;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;

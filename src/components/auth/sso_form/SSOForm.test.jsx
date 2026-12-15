@@ -122,6 +122,16 @@ describe("SSOForm", () => {
 		expect(screen.queryByTestId("signin-link")).toBeNull();
 	});
 
+	it("renders the default title, subtitle and signup label", () => {
+		render(<DefaultSSOForm />);
+
+		expect(screen.getByText("Debate now !")).toBeTruthy();
+		expect(
+			screen.getByText("Sign up right now and receive alerts by email."),
+		).toBeTruthy();
+		expect(screen.getByTestId("signup-button").textContent).toBe("Sign up");
+	});
+
 	it("should encode metadata as base64url with a single URL encoding", () => {
 		const component = render(<SSOFormWithMetadata />);
 

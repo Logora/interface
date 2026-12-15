@@ -10,9 +10,10 @@ import { ToastProvider } from "@logora/debate/dialog/toast_provider";
 import { ResponsiveProvider } from "@logora/debate/hooks/use_responsive";
 import { IconProvider } from "@logora/debate/icons/icon_provider";
 import * as regularIcons from "@logora/debate/icons/regular_icons";
+import { InputProvider } from "@logora/debate/input/input_provider";
 import { ListProvider } from "@logora/debate/list/list_provider";
 import { VoteProvider } from "@logora/debate/vote/vote_provider";
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import React from "react";
 import { IntlProvider } from "react-intl";
@@ -72,6 +73,9 @@ const editedProposal = generateProposal({
 });
 
 const httpClient = {
+	get: vi.fn(() =>
+		Promise.resolve({ data: { success: true, data: [] }, headers: {} }),
+	),
 	post: vi.fn(() =>
 		Promise.resolve({ data: { success: true, data: { resource: vote } } }),
 	),
@@ -94,17 +98,21 @@ const Providers = ({ children, config = baseConfig }) => (
 			<DataProviderContext.Provider value={{ dataProvider: data }}>
 				<AuthContext.Provider value={{ currentUser, isLoggedIn: true }}>
 					<ResponsiveProvider>
-						<ModalProvider>
-							<ListProvider>
-								<ToastProvider>
-									<VoteProvider>
-										<IconProvider library={regularIcons}>
-											<IntlProvider locale="en">{children}</IntlProvider>
-										</IconProvider>
-									</VoteProvider>
-								</ToastProvider>
-							</ListProvider>
-						</ModalProvider>
+						<IntlProvider locale="en">
+							<ModalProvider>
+								<ListProvider>
+									<ToastProvider>
+										<VoteProvider>
+											<InputProvider>
+												<IconProvider library={regularIcons}>
+													{children}
+												</IconProvider>
+											</InputProvider>
+										</VoteProvider>
+									</ToastProvider>
+								</ListProvider>
+							</ModalProvider>
+						</IntlProvider>
 					</ResponsiveProvider>
 				</AuthContext.Provider>
 			</DataProviderContext.Provider>
@@ -120,6 +128,22 @@ const renderProposal = (props, config) =>
 	);
 
 describe("ProposalBox", () => {
+	beforeAll(() => {
+		Object.defineProperty(window, "matchMedia", {
+			writable: true,
+			value: vi.fn().mockImplementation((query) => ({
+				matches: false,
+				media: query,
+				onchange: null,
+				addListener: vi.fn(),
+				removeListener: vi.fn(),
+				addEventListener: vi.fn(),
+				removeEventListener: vi.fn(),
+				dispatchEvent: vi.fn(),
+			})),
+		});
+	});
+
 	it("should render ProposalBox correctly", () => {
 		const { getByText } = renderProposal({ proposal, disabled: false });
 
@@ -169,5 +193,164 @@ describe("ProposalBox", () => {
 
 		expect(upvoteButton).toHaveClass("disabled");
 		expect(downvoteButton).toHaveClass("disabled");
+	});
+
+	it("should not offer to reply by default", () => {
+		renderProposal({ proposal });
+
+		expect(screen.queryByTestId("action-reply-button")).not.toBeInTheDocument();
+	});
+
+	it("should offer to reply when enableReplies is set", () => {
+		renderProposal({ proposal, enableReplies: true });
+
+		expect(screen.getByTestId("action-reply-button")).toBeInTheDocument();
+	});
+
+	it("should open the reply form when the reply action is clicked", async () => {
+		renderProposal({ proposal, enableReplies: true });
+
+		await userEvent.click(screen.getByTestId("action-reply-button"));
+
+		expect(await screen.findByTestId("argument-input")).toBeInTheDocument();
+	});
+
+	it("should show the number of replies under the proposal", () => {
+		const repliedProposal = generateProposal({
+			number_replies: 2,
+			replies_authors: [
+				{
+					image_url: faker.image.avatarGitHub(),
+					full_name: faker.person.fullName(),
+					role: "contributor",
+				},
+			],
+		});
+		renderProposal({ proposal: repliedProposal, enableReplies: true });
+
+		expect(screen.getByText(/View answers/)).toBeInTheDocument();
+	});
+
+	it("should open the replies down to a reply targeted by a link", async () => {
+		const repliedProposal = generateProposal({ number_replies: 1 });
+		const targetedReply = {
+			id: faker.number.int(),
+			content: "The targeted reply",
+			author: proposal.author,
+			group_id: repliedProposal.id,
+			group_type: "Proposal",
+			is_reply: false,
+			created_at: new Date(),
+			upvotes: 0,
+			total_upvotes: 0,
+			number_replies: 0,
+			replies_authors: [],
+			translation_entries: [],
+			sources: [],
+		};
+		renderProposal({
+			proposal: repliedProposal,
+			enableReplies: true,
+			repliesThread: [targetedReply],
+		});
+
+		expect(await screen.findByText("The targeted reply")).toBeInTheDocument();
+		expect(screen.getByText(/Hide answers/)).toBeInTheDocument();
+	});
+
+	it("should start a second reply with an empty field", async () => {
+		const storageKey = `TextEditor:content_Argument${proposal.id}`;
+		const draft = {
+			root: {
+				children: [
+					{
+						children: [
+							{
+								detail: 0,
+								format: 0,
+								mode: "normal",
+								style: "",
+								text: "First reply here",
+								type: "text",
+								version: 1,
+							},
+						],
+						direction: "ltr",
+						format: "",
+						indent: 0,
+						type: "paragraph",
+						version: 1,
+					},
+				],
+				direction: "ltr",
+				format: "",
+				indent: 0,
+				type: "root",
+				version: 1,
+			},
+		};
+		window.localStorage.setItem(
+			storageKey,
+			JSON.stringify({ editorState: JSON.stringify(draft) }),
+		);
+		httpClient.post.mockResolvedValueOnce({
+			data: {
+				success: true,
+				data: {
+					resource: {
+						id: faker.number.int(),
+						content: "First reply here",
+						author: currentUser,
+						group_id: proposal.id,
+						group_type: "Proposal",
+						is_reply: false,
+						created_at: new Date().toISOString(),
+						upvotes: 0,
+						total_upvotes: 0,
+						total_downvotes: 0,
+						number_replies: 0,
+						replies_authors: [],
+						translation_entries: [],
+						sources: [],
+					},
+				},
+			},
+		});
+		renderProposal({ proposal, enableReplies: true });
+
+		await userEvent.click(screen.getByTestId("action-reply-button"));
+		expect(await screen.findByText("First reply here")).toBeInTheDocument();
+
+		await act(async () => {
+			await userEvent.click(screen.getByTestId("submit-button"));
+		});
+		await waitFor(() =>
+			expect(screen.queryByTestId("argument-input")).not.toBeInTheDocument(),
+		);
+
+		await userEvent.click(screen.getAllByTestId("action-reply-button")[0]);
+		expect(await screen.findByTestId("argument-input")).not.toHaveTextContent(
+			"First reply here",
+		);
+		expect(window.localStorage.getItem(storageKey)).toBeNull();
+		window.localStorage.removeItem(storageKey);
+	});
+
+	it("should keep its replies closed when the targeted reply belongs to another proposal", () => {
+		const repliedProposal = generateProposal({ number_replies: 1 });
+		renderProposal({
+			proposal: repliedProposal,
+			enableReplies: true,
+			repliesThread: [
+				{
+					id: 1,
+					group_id: repliedProposal.id + 1,
+					group_type: "Proposal",
+					is_reply: false,
+				},
+			],
+		});
+
+		expect(screen.getByText(/View answers/)).toBeInTheDocument();
 	});
 });

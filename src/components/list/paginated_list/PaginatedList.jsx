@@ -195,13 +195,15 @@ export const PaginatedList = ({
 			const elementsToUpdate = list.updateElements[currentListId];
 			if (elementsToUpdate.length > 0) {
 				const presentElements = elementsToUpdate.filter((element) =>
-					currentResources.some((resource) => resource.id === element.id),
+					currentResources.some((resource) => isSameElement(resource, element)),
 				);
 				if (presentElements.length > 0) {
 					handleEditElements(presentElements);
 					const remaining = elementsToUpdate.filter(
 						(element) =>
-							!currentResources.some((resource) => resource.id === element.id),
+							!currentResources.some((resource) =>
+								isSameElement(resource, element),
+							),
 					);
 					const updateElements = { ...list.updateElements };
 					if (remaining.length > 0) {
@@ -313,6 +315,14 @@ export const PaginatedList = ({
 		}
 	};
 
+	const isSameElement = (resource, element) => {
+		const key = uniqueIdKey || "id";
+		if (resource[key] !== undefined && element[key] !== undefined) {
+			return resource[key] === element[key];
+		}
+		return resource.id === element.id;
+	};
+
 	const handleAddElements = (elements) => {
 		setCurrentResources((prevElements) =>
 			uniqueBy([...elements, ...prevElements], uniqueIdKey || "id"),
@@ -328,7 +338,7 @@ export const PaginatedList = ({
 			elements.forEach(
 				(element) =>
 					(newElements = newElements.map((a) =>
-						a.id === element.id ? element : a,
+						isSameElement(a, element) ? element : a,
 					)),
 			);
 			return uniqueBy(newElements, uniqueIdKey || "id");
@@ -336,9 +346,8 @@ export const PaginatedList = ({
 	};
 
 	const handleRemoveElements = (elements) => {
-		const removedElementsIds = elements.map((elm) => elm.id);
 		const newElements = currentResources.filter(
-			(elm) => removedElementsIds.indexOf(elm.id) === -1,
+			(elm) => !elements.some((removed) => isSameElement(elm, removed)),
 		);
 		setCurrentResources(uniqueBy(newElements, uniqueIdKey || "id"));
 	};

@@ -9,7 +9,7 @@ import { NavbarButton } from "@logora/debate/navbar/navbar_button";
 import { NotificationMenu } from "@logora/debate/notification/notification_menu";
 import { Loader } from "@logora/debate/progress/loader";
 import { Avatar } from "@logora/debate/user/avatar";
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useIntl } from "react-intl";
 import ReactDrawer from "react-modern-drawer";
 import { useLocation } from "react-router";
@@ -34,6 +34,7 @@ export const Drawer = ({
 	const { isLoggedIn, currentUser } = useAuth();
 	const requireAuthentication = useAuthRequired();
 	const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+	const headerRef = useRef(null);
 
 	const closeDrawer = () => {
 		setIsDrawerOpen(false);
@@ -56,6 +57,12 @@ export const Drawer = ({
 			window.history.pushState({}, "", url);
 		}
 	}, [location]);
+
+	useEffect(() => {
+		if (!isdrawerOpen) return;
+		const container = headerRef.current?.parentElement;
+		if (container) container.scrollTop = 0;
+	}, [location?.pathname, location?.search, isdrawerOpen]);
 
 	useEffect(() => {
 		if (typeof window !== "undefined") {
@@ -81,7 +88,7 @@ export const Drawer = ({
 				className={styles.drawer}
 				zIndex={1000000}
 			>
-				<div className={styles.header}>
+				<div ref={headerRef} className={styles.header}>
 					<div className={styles.headerRowTop}>
 						<button
 							type="button"

@@ -4,7 +4,10 @@ import { useDataProvider } from "@logora/debate/data/data_provider";
 import { useModal } from "@logora/debate/dialog/modal";
 import { useToast } from "@logora/debate/dialog/toast_provider";
 import { useFormValidation } from "@logora/debate/forms/use_form_validation";
-import { useAuthRequired } from "@logora/debate/hooks/use_auth_required";
+import {
+	useAuthRequired,
+	useSubscriptionRequired,
+} from "@logora/debate/hooks/use_auth_required";
 import { useResponsive } from "@logora/debate/hooks/use_responsive";
 import { Icon } from "@logora/debate/icons/icon";
 import { useInput } from "@logora/debate/input/input_provider";
@@ -84,8 +87,10 @@ export const ArgumentInput = ({
 		"userSide",
 		{},
 	);
+	const subscriptionRequired = useSubscriptionRequired();
 	const [inputDisabledForVisitors, setInputDisabledForVisitors] = useState(
-		!isLoggedIn && config?.actions?.disableInputForVisitor,
+		(!isLoggedIn && config?.actions?.disableInputForVisitor) ||
+			subscriptionRequired,
 	);
 	const requireAuthentication = useAuthRequired();
 	const { showModal } = useModal();
@@ -93,12 +98,16 @@ export const ArgumentInput = ({
 	const urlParams = new URLSearchParams(
 		typeof window !== "undefined" ? window.location.search : location.search,
 	);
+	const draftUid = parentId
+		? `Reply${groupId}_${parentId}`
+		: `Argument${groupId}`;
 
 	useEffect(() => {
 		setInputDisabledForVisitors(
-			!isLoggedIn && config?.actions?.disableInputForVisitor,
+			(!isLoggedIn && config?.actions?.disableInputForVisitor) ||
+				subscriptionRequired,
 		);
-	}, [isLoggedIn, config]);
+	}, [isLoggedIn, config, subscriptionRequired]);
 	// Checks if the user has the role of editor or moderator
 	const isEditorOrModerator =
 		currentUser?.role === "editor" || currentUser?.role === "moderator";
@@ -139,7 +148,6 @@ export const ArgumentInput = ({
 		if (activeOnInit) {
 			handleTextEditorActivation();
 			setShouldAutoFocus(true);
-			scrollToEditor();
 		}
 	}, [activeOnInit]);
 
@@ -183,6 +191,13 @@ export const ArgumentInput = ({
 		} else {
 			setInputContent(eElement.content);
 		}
+	};
+
+	const clearLocalDraft = () => {
+		if (typeof window === "undefined") return;
+		try {
+			window.localStorage.removeItem(`TextEditor:content_${draftUid}`);
+		} catch (e) {}
 	};
 
 	const resetInputs = () => {
@@ -258,7 +273,7 @@ export const ArgumentInput = ({
 	};
 
 	const handleFormSubmit = () => {
-		if (isLoggedIn) {
+		if (isLoggedIn && !subscriptionRequired) {
 			if (argumentId) {
 				updateArgument();
 			} else {
@@ -275,7 +290,7 @@ export const ArgumentInput = ({
 				}
 			}
 		} else {
-			if (parentId) {
+			if (parentId && !isLoggedIn) {
 				storePendingReply({ groupId, parentId, ancestorIds });
 			}
 			requireAuthentication({ loginAction: "argument" });
@@ -340,6 +355,7 @@ export const ArgumentInput = ({
 				}),
 			).then((response) => {
 				if (response?.data?.success) {
+					clearLocalDraft();
 					if (parentId) {
 						onSubmit(response.data.data.resource);
 						toast(
@@ -597,11 +613,7 @@ export const ArgumentInput = ({
 									hideSourceAction={
 										hideSourceAction || inputDisabledForVisitors
 									}
-									uid={
-										parentId
-											? `Reply${groupId}_${parentId}`
-											: `Argument${groupId}`
-									}
+									uid={draftUid}
 									onActivation={handleTextEditorActivation}
 									showStylesControls={inputActivation}
 									disabled={
