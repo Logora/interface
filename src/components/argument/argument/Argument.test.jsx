@@ -427,6 +427,48 @@ describe("Argument", () => {
 		expect(queryByText("Share")).toBeNull();
 	});
 
+	it("should unfold and highlight a nested reply targeted by a hash", async () => {
+		const parentReply = createArgument({
+			id: 430,
+			content: "The first-level reply",
+			is_reply: true,
+			reply_to_id: argument.id,
+		});
+		const nestedReply = createArgument({
+			id: 431,
+			content: "The nested targeted reply",
+			is_reply: true,
+			reply_to_id: parentReply.id,
+		});
+		const scrollIntoView = vi.fn();
+		Element.prototype.scrollIntoView = scrollIntoView;
+		window.history.pushState({}, "", `#argument_${nestedReply.id}`);
+		try {
+			const { container, findByText } = renderArgument({
+				argument,
+				positions,
+				groupName,
+				groupType: "Proposal",
+				nestingLevel: 0,
+				argumentReplies: [nestedReply, parentReply],
+			});
+
+			expect(
+				await findByText("The nested targeted reply"),
+			).toBeInTheDocument();
+			const nestedElement = container.querySelector(
+				`#argument_${nestedReply.id}`,
+			);
+			expect(nestedElement).toBeInTheDocument();
+			await waitFor(() => expect(nestedElement).toHaveClass("flash"));
+			expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth" });
+			expect(scrollIntoView.mock.contexts).toEqual([nestedElement]);
+		} finally {
+			delete Element.prototype.scrollIntoView;
+			window.history.pushState({}, "", "/");
+		}
+	});
+
 	it("should render deleted argument", () => {
 		const { queryByText } = renderArgument({
 			argument: argumentDeleted,

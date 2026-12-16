@@ -92,8 +92,8 @@ const routes = {
 
 const baseConfig = { translation: { enable: false } };
 
-const Providers = ({ children, config = baseConfig }) => (
-	<MemoryRouter>
+const Providers = ({ children, config = baseConfig, initialEntries = ["/"] }) => (
+	<MemoryRouter initialEntries={initialEntries}>
 		<ConfigProvider config={config} routes={{ ...routes }}>
 			<DataProviderContext.Provider value={{ dataProvider: data }}>
 				<AuthContext.Provider value={{ currentUser, isLoggedIn: true }}>
@@ -120,9 +120,9 @@ const Providers = ({ children, config = baseConfig }) => (
 	</MemoryRouter>
 );
 
-const renderProposal = (props, config) =>
+const renderProposal = (props, config, initialEntries) =>
 	render(
-		<Providers config={config}>
+		<Providers config={config} initialEntries={initialEntries}>
 			<ProposalBox {...props} />
 		</Providers>,
 	);
@@ -256,6 +256,70 @@ describe("ProposalBox", () => {
 
 		expect(await screen.findByText("The targeted reply")).toBeInTheDocument();
 		expect(screen.getByText(/Hide answers/)).toBeInTheDocument();
+	});
+
+	it("should unfold and highlight a nested reply targeted by a link", async () => {
+		const repliedProposal = generateProposal({ number_replies: 1 });
+		const parentReply = {
+			id: faker.number.int(),
+			content: "The first-level reply",
+			author: proposal.author,
+			group_id: repliedProposal.id,
+			group_type: "Proposal",
+			is_reply: false,
+			created_at: new Date(),
+			upvotes: 0,
+			total_upvotes: 0,
+			total_downvotes: 0,
+			number_replies: 1,
+			replies_authors: [],
+			translation_entries: [],
+			sources: [],
+		};
+		const nestedReply = {
+			id: faker.number.int(),
+			content: "The nested targeted reply",
+			author: proposal.author,
+			group_id: repliedProposal.id,
+			group_type: "Proposal",
+			is_reply: true,
+			reply_to_id: parentReply.id,
+			created_at: new Date(),
+			upvotes: 0,
+			total_upvotes: 0,
+			total_downvotes: 0,
+			number_replies: 0,
+			replies_authors: [],
+			translation_entries: [],
+			sources: [],
+		};
+		const scrollIntoView = vi.fn();
+		Element.prototype.scrollIntoView = scrollIntoView;
+		try {
+			renderProposal(
+				{
+					proposal: repliedProposal,
+					enableReplies: true,
+					repliesThread: [nestedReply, parentReply],
+				},
+				baseConfig,
+				[`/consultation/consultation-slug#argument_${nestedReply.id}`],
+			);
+
+			expect(
+				await screen.findByText("The nested targeted reply"),
+			).toBeInTheDocument();
+			expect(screen.getByText("The first-level reply")).toBeInTheDocument();
+			const nestedElement = document.getElementById(
+				`argument_${nestedReply.id}`,
+			);
+			expect(nestedElement).toBeInTheDocument();
+			await waitFor(() => expect(nestedElement).toHaveClass("flash"));
+			expect(scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth" });
+			expect(scrollIntoView.mock.contexts).toEqual([nestedElement]);
+		} finally {
+			delete Element.prototype.scrollIntoView;
+		}
 	});
 
 	it("should start a second reply with an empty field", async () => {
