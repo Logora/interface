@@ -43,7 +43,11 @@ export const NotificationMenu = ({ notificationDefinitions = {} }) => {
 			<StandardErrorBoundary hideMessage>
 				<PaginatedList
 					currentListId={"notificationList"}
-					loadingComponent={<UserContentSkeleton numberLines={0} />}
+					loadingComponent={
+						<div className={styles.loadingSkeleton}>
+							<UserContentSkeleton numberLines={0} />
+						</div>
+					}
 					resourcePropName="notification"
 					resource={"notifications"}
 					sort={"-created_at"}

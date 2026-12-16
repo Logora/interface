@@ -34,6 +34,10 @@
     opacity: 0.9;
 }
 
+.loadingSkeleton {
+    @include spacing.p(3, xs);
+}
+
 .notificationList {
     list-style: none !important;
     font-size: theme.$font-size-normal;
