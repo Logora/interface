@@ -20,13 +20,20 @@ export const useAuthActions = (httpClient, authUrl, tokenKey) => {
 			setIsLoggingIn(false);
 			return;
 		}
-    return fetchToken(authParams)
-        .then((response) => {
-            return fetchUser();
-        })
-        .catch((error) => {
-            setAuthError(error);
-        });
+		setAuthError(false);
+		setIsLoggingIn(true);
+		return fetchToken(authParams)
+			.then((response) => {
+				return fetchUser();
+			})
+			.catch((error) => {
+				setAuthError(error);
+				setIsLoggedIn(false);
+				setIsLoggingIn(false);
+				setCurrentUser({});
+				removeToken();
+				return { error };
+			});
 	};
 
 	const logoutUser = () => {
@@ -44,6 +51,7 @@ export const useAuthActions = (httpClient, authUrl, tokenKey) => {
 			.then((response) => {
 				if (response.data.success) {
 					const currentUser = response.data.data.resource;
+					setAuthError(false);
 					setCurrentUser(currentUser);
 					setIsLoggedIn(true);
 					setIsLoggingIn(false);
@@ -54,6 +62,7 @@ export const useAuthActions = (httpClient, authUrl, tokenKey) => {
 					setIsLoggingIn(false);
 					setCurrentUser({});
 					removeToken();
+					return { error: true };
 				}
 			})
 			.catch((error) => {
@@ -62,6 +71,7 @@ export const useAuthActions = (httpClient, authUrl, tokenKey) => {
 				setIsLoggingIn(false);
 				setCurrentUser({});
 				removeToken();
+				return { error };
 			});
 	};
 

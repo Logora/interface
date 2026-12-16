@@ -97,17 +97,17 @@ export const VoteBox = ({
 	const api = useDataProvider();
 	const config = useConfig();
 	const intl = useIntl();
-	const { isLoggedIn, isLoggingIn } = useAuth();
+	const { isLoggedIn, isLoggingIn, authError } = useAuth();
 
 	useEffect(() => {
-		if (isLoggingIn === false) {
-			if (isLoggedIn) {
+		if (isLoggingIn === false || authError) {
+			if (isLoggedIn && !authError) {
 				getVote(voteableId);
 			} else {
 				setIsLoadingVote(false);
 			}
 		}
-	}, [isLoggingIn, isLoggedIn]);
+	}, [isLoggingIn, isLoggedIn, authError]);
 
 	useEffect(() => {
 		if (isLoadingVote === false && !redirectUrl) {

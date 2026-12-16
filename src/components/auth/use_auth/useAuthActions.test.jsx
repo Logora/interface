@@ -104,4 +104,58 @@ describe("useAuthActions", () => {
 		expect(screen.getByTestId("is-logged-in").textContent).toBe("true");
 		expect(screen.getByTestId("auth-error").textContent).toBe("false");
 	});
+
+	it("sets authError and stops logging in when /me fails", async () => {
+		const dataProvider = {
+			getOneWithToken: vi.fn().mockRejectedValue(new Error("me failed")),
+		};
+		const fetchToken = vi.fn().mockResolvedValue({ data: { access_token: "token" } });
+		const removeToken = vi.fn();
+		authTokenHandler.mockReturnValue({ fetchToken, removeToken });
+
+		render(
+			<DataProviderContext.Provider value={{ dataProvider }}>
+				<AuthProvider>
+					<LoginWithParamsComponent />
+				</AuthProvider>
+			</DataProviderContext.Provider>,
+		);
+
+		await act(async () => {
+			screen.getByTestId("login-btn").click();
+		});
+
+		expect(fetchToken).toHaveBeenCalled();
+		expect(dataProvider.getOneWithToken).toHaveBeenCalledWith("me", "");
+		expect(screen.getByTestId("auth-error").textContent).toBe("true");
+		expect(screen.getByTestId("is-logged-in").textContent).toBe("false");
+		expect(screen.getByTestId("is-logging-in").textContent).toBe("false");
+		expect(removeToken).toHaveBeenCalled();
+	});
+
+	it("sets authError and stops logging in when the token exchange fails", async () => {
+		const dataProvider = { getOneWithToken: vi.fn() };
+		const fetchToken = vi.fn().mockRejectedValue(new Error("invalid_grant"));
+		const removeToken = vi.fn();
+		authTokenHandler.mockReturnValue({ fetchToken, removeToken });
+
+		render(
+			<DataProviderContext.Provider value={{ dataProvider }}>
+				<AuthProvider>
+					<LoginWithParamsComponent />
+				</AuthProvider>
+			</DataProviderContext.Provider>,
+		);
+
+		await act(async () => {
+			screen.getByTestId("login-btn").click();
+		});
+
+		expect(fetchToken).toHaveBeenCalled();
+		expect(dataProvider.getOneWithToken).not.toHaveBeenCalled();
+		expect(screen.getByTestId("auth-error").textContent).toBe("true");
+		expect(screen.getByTestId("is-logged-in").textContent).toBe("false");
+		expect(screen.getByTestId("is-logging-in").textContent).toBe("false");
+		expect(removeToken).toHaveBeenCalled();
+	});
 });
