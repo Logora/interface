@@ -87,6 +87,42 @@ describe("NotificationMenu", () => {
 		expect(notifications.length).toEqual(5);
 	});
 
+	it("renders loading skeletons inside a padded container while loading", () => {
+		const httpClientPending = {
+			post: () => Promise.resolve({ data: { success: true, data: {} } }),
+			get: () => new Promise(() => {}),
+		};
+
+		const dataPending = dataProvider(
+			httpClientPending,
+			"https://mock.example.api",
+		);
+
+		render(
+			<MemoryRouter>
+				<ConfigProvider config={{}}>
+					<DataProviderContext.Provider value={{ dataProvider: dataPending }}>
+						<ListProvider>
+							<IntlProvider locale="en">
+								<IconProvider library={regularIcons}>
+									<NotificationMenu
+										notificationDefinitions={notificationDefinitions}
+									/>
+								</IconProvider>
+							</IntlProvider>
+						</ListProvider>
+					</DataProviderContext.Provider>
+				</ConfigProvider>
+			</MemoryRouter>,
+		);
+
+		const skeletons = screen.getAllByTestId("user-content-skeleton");
+		expect(skeletons).toHaveLength(10);
+		for (const skeleton of skeletons) {
+			expect(skeleton.parentElement).toHaveClass("loadingSkeleton");
+		}
+	});
+
 	it("renders title, button, and empty list message when no notifications", async () => {
 		const httpClientEmpty = {
 			post: () => Promise.resolve({ data: { success: true, data: {} } }),
