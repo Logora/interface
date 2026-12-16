@@ -127,14 +127,10 @@ describe("AdUnit", () => {
 			<AdUnit id={id} adPath={adPath} sizes={[[300, 250]]} enableDidomi />,
 		);
 
-		expect(container.firstChild.tagName).toBe("SCRIPT");
-		expect(container.firstChild.type).toBe("didomi/html");
-		expect(container.firstChild.getAttribute("data-vendor")).toBe(
-			"didomi:google",
-		);
-		expect(container.firstChild?.firstChild?.firstChild.id).toBe(
-			`div-gpt-ad-${id}`,
-		);
+		const script = container.querySelector('script[type="didomi/html"]');
+		expect(script).not.toBeNull();
+		expect(script.getAttribute("data-vendor")).toBe("didomi:google");
+		expect(script.firstChild.firstChild.id).toBe(`div-gpt-ad-${id}`);
 	});
 
 	it("should define its own slot and display it once without refreshing", () => {
@@ -544,6 +540,94 @@ describe("AdUnit", () => {
 		vi.advanceTimersByTime(1);
 		expect(state.pubads.refresh).toHaveBeenCalledTimes(1);
 		expect(state.pubads.refresh).toHaveBeenCalledWith([state.slots[0]]);
+	});
+
+	it("should observe a rendered wrapper outside the didomi script when lazy loading", () => {
+		const state = setupGpt();
+		const observers = setupIntersectionObserver();
+
+		const { container } = render(
+			<AdUnit
+				id={"slot-id"}
+				adPath={"/path"}
+				sizes={[[300, 250]]}
+				enableDidomi={true}
+				lazyLoad={true}
+			/>,
+		);
+
+		const script = container.querySelector('script[type="didomi/html"]');
+		const wrapper = container.firstChild;
+		expect(observers).toHaveLength(1);
+		expect(observers[0].observe).toHaveBeenCalledWith(wrapper);
+		expect(wrapper.tagName).toBe("DIV");
+		expect(script.contains(wrapper)).toBe(false);
+		expect(window.googletag.defineSlot).not.toHaveBeenCalled();
+		expect(window.googletag.display).not.toHaveBeenCalled();
+
+		act(() => {
+			observers[0].trigger(true);
+			observers[0].trigger(true);
+		});
+
+		expect(observers[0].disconnect).toHaveBeenCalledTimes(1);
+		expect(window.googletag.defineSlot).toHaveBeenCalledTimes(1);
+		expect(window.googletag.display).toHaveBeenCalledTimes(1);
+		expect(window.googletag.display).toHaveBeenCalledWith(
+			"div-gpt-ad-slot-id",
+		);
+		expect(state.slots[0].setTargeting).toHaveBeenCalledWith("origine", [
+			"logora",
+		]);
+	});
+
+	it("should arm refresh only after switching from immediate to lazy loading", () => {
+		vi.useFakeTimers();
+		const state = setupGpt();
+		const observers = setupIntersectionObserver();
+
+		const { rerender } = render(
+			<AdUnit
+				id={"slot-id"}
+				adPath={"/path"}
+				sizes={[[300, 250]]}
+				refresh={true}
+			/>,
+		);
+		const firstSlot = state.slots[0];
+		fireImpressionViewable(state, firstSlot);
+		expect(state.pubads.addEventListener).toHaveBeenCalledTimes(1);
+
+		rerender(
+			<AdUnit
+				id={"slot-id"}
+				adPath={"/path"}
+				sizes={[[300, 250]]}
+				refresh={true}
+				lazyLoad={true}
+			/>,
+		);
+
+		expect(window.googletag.destroySlots).toHaveBeenCalledWith([firstSlot]);
+		expect(observers).toHaveLength(1);
+		expect(window.googletag.defineSlot).toHaveBeenCalledTimes(1);
+		expect(state.pubads.removeEventListener).toHaveBeenCalledWith(
+			"impressionViewable",
+			expect.any(Function),
+		);
+		vi.advanceTimersByTime(30000);
+		expect(state.pubads.refresh).not.toHaveBeenCalled();
+
+		act(() => observers[0].trigger(true));
+
+		expect(window.googletag.defineSlot).toHaveBeenCalledTimes(2);
+		expect(window.googletag.display).toHaveBeenCalledTimes(2);
+		expect(state.pubads.addEventListener).toHaveBeenCalledTimes(2);
+		const secondSlot = state.slots[0];
+		fireImpressionViewable(state, secondSlot);
+		vi.advanceTimersByTime(30000);
+		expect(state.pubads.refresh).toHaveBeenCalledTimes(1);
+		expect(state.pubads.refresh).toHaveBeenCalledWith([secondSlot]);
 	});
 
 	it("should display immediately when IntersectionObserver is unavailable", () => {

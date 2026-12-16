@@ -20,10 +20,14 @@ export const AdUnit = ({
 	const timerRef = useRef(null);
 	const pendingRef = useRef(false);
 	const prevRef = useRef(null);
-	const [displayedDivId, setDisplayedDivId] = useState(
-		lazyLoad === true ? null : divId,
+	const [displayedSlot, setDisplayedSlot] = useState(() =>
+		lazyLoad === true ? null : { divId, lazyLoad: false },
 	);
-	const slotReady = lazyLoad !== true || displayedDivId === divId;
+	const slotReady =
+		lazyLoad !== true ||
+		(displayedSlot !== null &&
+			displayedSlot.divId === divId &&
+			displayedSlot.lazyLoad === true);
 
 	useEffect(() => {
 		if (typeof window === "undefined" || !id || !adPath) {
@@ -65,7 +69,14 @@ export const AdUnit = ({
 				if (pubads.isInitialLoadDisabled()) {
 					pubads.refresh([slot]);
 				}
-				setDisplayedDivId(divId);
+				const isLazy = lazyLoad === true;
+				setDisplayedSlot((current) =>
+					current !== null &&
+					current.divId === divId &&
+					current.lazyLoad === isLazy
+						? current
+						: { divId, lazyLoad: isLazy },
+				);
 			});
 		};
 
@@ -211,22 +222,24 @@ export const AdUnit = ({
 					.removeEventListener("impressionViewable", registered);
 			});
 		};
-	}, [refresh, refreshInterval, divId, slotReady]);
+	}, [refresh, refreshInterval, divId, lazyLoad, slotReady]);
 
 	if (!id || !adPath) {
 		return null;
 	}
 	if (enableDidomi === true) {
 		return (
-			<script
-				type="didomi/html"
-				data-vendor="didomi:google"
-				data-purposes="cookies"
-			>
-				<div className={styles.adContainer}>
-					<div className={styles.adUnit} id={divId} ref={containerRef} />
-				</div>
-			</script>
+			<div ref={containerRef}>
+				<script
+					type="didomi/html"
+					data-vendor="didomi:google"
+					data-purposes="cookies"
+				>
+					<div className={styles.adContainer}>
+						<div className={styles.adUnit} id={divId} />
+					</div>
+				</script>
+			</div>
 		);
 	}
 	return (
