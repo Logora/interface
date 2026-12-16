@@ -1,4 +1,4 @@
-import { AuthProvider } from "@logora/debate/auth/use_auth";
+import { AuthProvider, useAuth } from "@logora/debate/auth/use_auth";
 import { httpClient } from "@logora/debate/data/http_client";
 import { ConfigProvider } from "@logora/debate/data/config_provider";
 import { DataProviderContext } from "@logora/debate/data/data_provider";
@@ -61,6 +61,17 @@ describe("AuthInitializer with showOnboardingBeforeLogin", () => {
 	const assertion = `${base64Url({ alg: "HS256" })}.${base64Url({ first_name: "Jane", last_name: "Doe" })}.sig`;
 	const config = { shortname: "myapp", auth: { type: "jwt", showOnboardingBeforeLogin: true } };
 
+	const AuthStateDisplay = () => {
+		const { authError, isLoggedIn, isLoggingIn } = useAuth();
+		return (
+			<div>
+				<span data-testid="is-logging-in">{isLoggingIn ? "true" : "false"}</span>
+				<span data-testid="is-logged-in">{isLoggedIn ? "true" : "false"}</span>
+				<span data-testid="auth-error">{authError ? "true" : "false"}</span>
+			</div>
+		);
+	};
+
 	const renderInitializer = (dataProvider, token = assertion, options = {}) =>
 		render(
 			<IntlProvider locale="en">
@@ -74,6 +85,7 @@ describe("AuthInitializer with showOnboardingBeforeLogin", () => {
 									provider="myapp"
 									assertion={token}
 								/>
+								<AuthStateDisplay />
 							</AuthProvider>
 						</ToastProvider>
 					</DataProviderContext.Provider>
@@ -130,6 +142,32 @@ describe("AuthInitializer with showOnboardingBeforeLogin", () => {
 		expect(httpClient.post).toHaveBeenCalledTimes(2);
 		expect(httpClient.post.mock.calls[1][1]).not.toHaveProperty("create_user");
 		expect(screen.queryByTestId("onboarding-modal")).toBeNull();
+	});
+
+	it("shows an error toast when account creation fails after consent", async () => {
+		httpClient.post
+			.mockRejectedValueOnce({ response: { data: { error: "invalid_grant", error_description: "user_not_found" } } })
+			.mockRejectedValueOnce({
+				response: {
+					status: 400,
+					data: { error: "invalid_grant", error_description: "email_unavailable" },
+				},
+			});
+		const dataProvider = me();
+		renderInitializer(dataProvider);
+
+		await screen.findByTestId("onboarding-modal");
+		await act(async () => screen.getByTestId("onboarding-modal").click());
+
+		const toastMessages = await screen.findAllByText(
+			"An error occurred during sign in. Please try again in a few moments.",
+		);
+		expect(toastMessages.length).toBeGreaterThan(0);
+		expect(httpClient.post).toHaveBeenCalledTimes(2);
+		expect(dataProvider.getOneWithToken).not.toHaveBeenCalled();
+		expect(screen.getByTestId("is-logging-in").textContent).toBe("false");
+		expect(screen.getByTestId("is-logged-in").textContent).toBe("false");
+		expect(screen.getByTestId("auth-error").textContent).toBe("true");
 	});
 
 	it("does not show the modal on other login errors", async () => {

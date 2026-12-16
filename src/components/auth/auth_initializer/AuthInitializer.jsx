@@ -173,7 +173,16 @@ export const AuthInitializer = ({ authUrl, authType, provider, assertion }) => {
 		const authParams = authProvider.getAuthorizationParams();
 		saveOnboardingBeforeLogin(config.shortname, data);
 		setShowOnboardingModal(false);
-		loginUser(authParams);
+		const loginPromise = loginUser(authParams);
+		if (!loginPromise) {
+			showAuthErrorToast();
+			return;
+		}
+		loginPromise.then((result) => {
+			if (result?.error) {
+				showAuthErrorToast();
+			}
+		});
 	};
 
 	const getAuthProvider = () => {
