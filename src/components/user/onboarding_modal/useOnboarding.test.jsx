@@ -4,6 +4,7 @@ import { useAuth } from '@logora/debate/auth/use_auth';
 import { useDataProvider } from '@logora/debate/data/data_provider';
 import { useModal } from '@logora/debate/dialog/modal';
 import { useConfig } from '@logora/debate/data/config_provider';
+import { useCurrentModule } from '@logora/debate/hooks/use_auth_required';
 import { getOnboardingBeforeLoginStorageKey, useOnboarding } from './useOnboarding';
 
 vi.mock('@logora/debate/auth/use_auth', () => ({
@@ -20,6 +21,11 @@ vi.mock('@logora/debate/dialog/modal', () => ({
 
 vi.mock('@logora/debate/data/config_provider', () => ({
     useConfig: vi.fn(),
+}));
+
+vi.mock('@logora/debate/hooks/use_auth_required', async (importOriginal) => ({
+    ...(await importOriginal()),
+    useCurrentModule: vi.fn(),
 }));
 
 vi.mock('./OnboardingModal', () => ({
@@ -63,6 +69,7 @@ describe('useOnboarding', () => {
             provider: {},
         });
         useDataProvider.mockReturnValue({ update });
+        useCurrentModule.mockReturnValue(null);
     });
 
     it('updates the user instead of showing onboarding when pre-login onboarding was completed', async () => {
@@ -220,5 +227,109 @@ describe('useOnboarding', () => {
         await new Promise((resolve) => setTimeout(resolve, 20));
         expect(showModal).not.toHaveBeenCalled();
         expect(update).not.toHaveBeenCalled();
+    });
+
+    describe('on a subscribers-only module', () => {
+        const restrictedConfig = {
+            shortname: 'test-app',
+            auth: { showOnboarding: true },
+            comments: { subscribersOnly: true },
+            provider: {},
+        };
+
+        const setUser = (attributes) => {
+            currentUser = { ...currentUser, ...attributes };
+            useAuth.mockImplementation(() => ({
+                currentUser,
+                isLoggedIn: true,
+                setCurrentUser,
+            }));
+        };
+
+        beforeEach(() => {
+            useConfig.mockReturnValue(restrictedConfig);
+            useCurrentModule.mockReturnValue('comments');
+        });
+
+        it('does not show the onboarding modal to a non-subscriber', async () => {
+            setUser({ is_subscriber: false });
+
+            render(<TestComponent />);
+
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            expect(showModal).not.toHaveBeenCalled();
+        });
+
+        it('still does not show it once another modal is closed', async () => {
+            setUser({ is_subscriber: false });
+            useModal.mockReturnValue({ showModal, isModalPresent: true });
+            const { rerender } = render(<TestComponent />);
+
+            useModal.mockReturnValue({ showModal, isModalPresent: false });
+            rerender(<TestComponent />);
+
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            expect(showModal).not.toHaveBeenCalled();
+        });
+
+        it('shows the onboarding modal to a subscriber', async () => {
+            setUser({ is_subscriber: true });
+
+            render(<TestComponent />);
+
+            await waitFor(() => expect(showModal).toHaveBeenCalledTimes(1));
+        });
+
+        it('shows the onboarding modal when the module is not restricted', async () => {
+            setUser({ is_subscriber: false });
+            useConfig.mockReturnValue({ ...restrictedConfig, comments: { subscribersOnly: false } });
+
+            render(<TestComponent />);
+
+            await waitFor(() => expect(showModal).toHaveBeenCalledTimes(1));
+        });
+
+        it('shows the onboarding modal when the non-subscriber moves to an open module', async () => {
+            setUser({ is_subscriber: false });
+            const { rerender } = render(<TestComponent />);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+            expect(showModal).not.toHaveBeenCalled();
+
+            useCurrentModule.mockReturnValue('debate');
+            rerender(<TestComponent />);
+
+            await waitFor(() => expect(showModal).toHaveBeenCalledTimes(1));
+        });
+
+        it('shows the onboarding modal when the user becomes a subscriber', async () => {
+            setUser({ is_subscriber: false });
+            const { rerender } = render(<TestComponent />);
+            await new Promise((resolve) => setTimeout(resolve, 20));
+
+            setUser({ is_subscriber: true });
+            rerender(<TestComponent />);
+
+            await waitFor(() => expect(showModal).toHaveBeenCalledTimes(1));
+        });
+
+        it('still applies a completed pre-login onboarding for a non-subscriber', async () => {
+            setUser({ is_subscriber: false });
+            useConfig.mockReturnValue({
+                ...restrictedConfig,
+                auth: { showOnboarding: true, showOnboardingBeforeLogin: true },
+            });
+            update.mockResolvedValue({
+                data: { success: true, data: { resource: { ...currentUser, is_onboarded: true } } },
+            });
+            window.sessionStorage.setItem(
+                getOnboardingBeforeLoginStorageKey('test-app'),
+                JSON.stringify({ accepts_terms: true })
+            );
+
+            render(<TestComponent />);
+
+            await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+            expect(showModal).not.toHaveBeenCalled();
+        });
     });
 });

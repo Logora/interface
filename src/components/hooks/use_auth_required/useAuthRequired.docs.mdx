@@ -22,7 +22,9 @@ const Component = () => {
 ```
 ### Subscribers-only modules
 
-Inside a `ModuleContext.Provider` (for example `value="comments"`), when `config[module].subscribersOnly` is `true` and the logged-in user's `is_subscriber` is not `true`, `requireAuthentication` shows `SubscriptionModal` with `config[module].subscriptionModal` instead of the login flow. `useSubscriptionRequired()` returns that condition.
+Inside a `ModuleContext.Provider` (for example `value="comments"`), when `config[module].subscribersOnly` is `true` and the logged-in user's `is_subscriber` is not `true`, `requireAuthentication` shows `SubscriptionModal` with `config[module].subscriptionModal` instead of the login flow. `useSubscriptionRequired()` returns that condition, computed by the pure helper `isSubscriptionRequired(config, module, isLoggedIn, currentUser)`.
+
+`useCurrentModule()` returns the module shown, for code mounted above `ModuleContext` (such as `useOnboarding`): the `ModuleContext` value when set, otherwise the module matching the current route (`commentShowLocation` → `comments`, `debateShowLocation` → `debate`, `consultationShowLocation` → `consultation`), otherwise `null`. It must be rendered inside a router. `useOnboarding` does not open the onboarding modal while `isSubscriptionRequired` is true for that module; it opens once the user reaches a module they can participate in, or becomes a subscriber.
 
 Visitors (not logged in) on such a module also get `SubscriptionModal` first, with an « Already a subscriber ? Sign in » (`auth.sso_form.already_subscriber`) link that switches to the usual login flow (login events, then `AuthModal` unless `disableLoginModal`). SSO clients without `disableLoginModal` go straight to `config.auth.login_url` instead, without login events. `useSubscriptionRequired()` only covers logged-in users.
 

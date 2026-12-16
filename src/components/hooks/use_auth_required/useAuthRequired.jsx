@@ -2,22 +2,54 @@ import { useAuth } from "@logora/debate/auth/use_auth";
 import { ConfigContext } from "@logora/debate/data/config_provider";
 import { useModal } from "@logora/debate/dialog/modal";
 import React, { createContext, useContext, lazy, Suspense } from "react";
+import { useLocation } from "react-router";
+import { matchPath } from "react-router-dom";
 const AuthModal = lazy(() => import("@logora/debate/auth/auth_modal").then(m => ({ default: m.AuthModal })));
 const SubscriptionModal = lazy(() => import("@logora/debate/auth/subscription_modal").then(m => ({ default: m.SubscriptionModal })));
 
 export const ModuleContext = createContext(null);
+
+const ROUTE_MODULES = {
+	commentShowLocation: "comments",
+	debateShowLocation: "debate",
+	consultationShowLocation: "consultation",
+};
+
+export const isSubscriptionRequired = (
+	config,
+	module,
+	isLoggedIn,
+	currentUser,
+) =>
+	Boolean(
+		isLoggedIn &&
+			module &&
+			config?.[module]?.subscribersOnly === true &&
+			currentUser?.is_subscriber !== true,
+	);
+
+export const useCurrentModule = () => {
+	const module = useContext(ModuleContext);
+	const { routes } = useContext(ConfigContext) || {};
+	const { pathname } = useLocation();
+
+	if (module) {
+		return module;
+	}
+	const match = Object.entries(ROUTE_MODULES).find(
+		([routeName]) =>
+			routes?.[routeName]?.path &&
+			matchPath(`${routes[routeName].path}/*`, pathname),
+	);
+	return match ? match[1] : null;
+};
 
 export const useSubscriptionRequired = () => {
 	const { config } = useContext(ConfigContext);
 	const module = useContext(ModuleContext);
 	const { isLoggedIn, currentUser } = useAuth() || {};
 
-	return Boolean(
-		isLoggedIn &&
-			module &&
-			config?.[module]?.subscribersOnly === true &&
-			currentUser?.is_subscriber !== true,
-	);
+	return isSubscriptionRequired(config, module, isLoggedIn, currentUser);
 };
 
 export const useAuthRequired = () => {

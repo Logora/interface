@@ -2,6 +2,10 @@ import { useAuth } from "@logora/debate/auth/use_auth";
 import { useConfig } from "@logora/debate/data/config_provider";
 import { useDataProvider } from "@logora/debate/data/data_provider";
 import { useModal } from "@logora/debate/dialog/modal";
+import {
+	isSubscriptionRequired,
+	useCurrentModule,
+} from "@logora/debate/hooks/use_auth_required";
 import React, { useEffect, useState } from "react";
 import { OnboardingModal } from "./OnboardingModal";
 
@@ -39,6 +43,7 @@ export const useOnboarding = () => {
 	const { showModal, isModalPresent } = useModal();
 	const api = useDataProvider();
 	const config = useConfig();
+	const module = useCurrentModule();
 	const [isApplyingBeforeLoginOnboarding, setIsApplyingBeforeLoginOnboarding] = useState(false);
 	const [didApplyBeforeLoginOnboarding, setDidApplyBeforeLoginOnboarding] = useState(false);
 
@@ -73,9 +78,11 @@ export const useOnboarding = () => {
 				applyBeforeLoginOnboarding();
 				return;
 			}
-			showOnboardingModal();
+			if (!isSubscriptionRequired(config, module, isLoggedIn, currentUser)) {
+				showOnboardingModal();
+			}
 		}
-	}, [isModalPresent, isLoggedIn, currentUser?.slug, currentUser?.is_onboarded, config.auth?.showOnboarding, isApplyingBeforeLoginOnboarding, didApplyBeforeLoginOnboarding]);
+	}, [isModalPresent, isLoggedIn, currentUser?.slug, currentUser?.is_onboarded, currentUser?.is_subscriber, config.auth?.showOnboarding, module, isApplyingBeforeLoginOnboarding, didApplyBeforeLoginOnboarding]);
 
 	const getBeforeLoginOnboarding = () => {
 		if (typeof window === "undefined" || !window.sessionStorage) {

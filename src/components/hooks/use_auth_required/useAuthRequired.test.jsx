@@ -7,7 +7,12 @@ import { IntlProvider } from "react-intl";
 import { MemoryRouter } from "react-router";
 import React from "react";
 import { AuthContext } from "@logora/debate/auth/use_auth";
-import { ModuleContext, useAuthRequired } from "./useAuthRequired";
+import {
+	isSubscriptionRequired,
+	ModuleContext,
+	useAuthRequired,
+	useCurrentModule,
+} from "./useAuthRequired";
 
 vi.mock("@logora/debate/dialog/modal", async (importOriginal) => ({
 	...(await importOriginal()),
@@ -287,4 +292,66 @@ describe("useAuthRequired", () => {
 
 		expect(window.dispatchEvent).toHaveBeenCalled();
 	});
+});
+
+describe("useCurrentModule", () => {
+	const routes = {
+		commentShowLocation: { path: "/espace-debat/commentaires/:articleUid" },
+		debateShowLocation: { path: "/espace-debat/debat/:debateSlug" },
+		consultationShowLocation: {
+			path: "/espace-debat/consultation/:consultationSlug",
+		},
+	};
+
+	const CurrentModule = () => (
+		<span data-testid="module">{String(useCurrentModule())}</span>
+	);
+
+	const renderAt = (path, module = null) =>
+		render(
+			<ConfigContext.Provider value={{ config: {}, routes }}>
+				<MemoryRouter initialEntries={[path]}>
+					<ModuleContext.Provider value={module}>
+						<CurrentModule />
+					</ModuleContext.Provider>
+				</MemoryRouter>
+			</ConfigContext.Provider>,
+		);
+
+	it("returns the module context when it is set", () => {
+		renderAt("/espace-debat/debat/slug", "comments");
+		expect(screen.getByTestId("module").textContent).toBe("comments");
+	});
+
+	it.each([
+		["/espace-debat/commentaires/article-uid", "comments"],
+		["/espace-debat/commentaires/article-uid/reply", "comments"],
+		["/espace-debat/debat/slug", "debate"],
+		["/espace-debat/consultation/slug", "consultation"],
+		["/espace-debat/utilisateur/jane", "null"],
+	])("derives the module from the route %s", (path, expected) => {
+		renderAt(path);
+		expect(screen.getByTestId("module").textContent).toBe(expected);
+	});
+});
+
+describe("isSubscriptionRequired", () => {
+	const config = { comments: { subscribersOnly: true } };
+
+	it.each([
+		[config, "comments", true, { is_subscriber: false }, true],
+		[config, "comments", true, {}, true],
+		[config, "comments", true, { is_subscriber: true }, false],
+		[config, "comments", false, {}, false],
+		[config, "debate", true, { is_subscriber: false }, false],
+		[config, null, true, { is_subscriber: false }, false],
+		[{ comments: { subscribersOnly: false } }, "comments", true, {}, false],
+	])(
+		"config %j, module %s, logged in %s, user %j → %s",
+		(cfg, module, isLoggedIn, user, expected) => {
+			expect(isSubscriptionRequired(cfg, module, isLoggedIn, user)).toBe(
+				expected,
+			);
+		},
+	);
 });
