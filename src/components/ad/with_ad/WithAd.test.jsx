@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import React from "react";
 import { WithAd } from "./WithAd";
 
@@ -178,5 +178,72 @@ describe("WithAd", () => {
 			expect.any(Function),
 		);
 		delete window.googletag;
+	});
+
+	it("should forward the lazyLoad opt-in to the ad unit", () => {
+		const observers = [];
+		class MockIntersectionObserver {
+			constructor(callback, options) {
+				this.callback = callback;
+				this.options = options;
+				this.observe = vi.fn();
+				this.disconnect = vi.fn();
+				observers.push(this);
+			}
+			trigger(isIntersecting) {
+				this.callback([{ isIntersecting }]);
+			}
+		}
+		globalThis.IntersectionObserver = MockIntersectionObserver;
+		window.IntersectionObserver = MockIntersectionObserver;
+		window.googletag = {
+			cmd: { push: (fn) => fn() },
+			defineSlot: vi.fn(() => ({
+				getSlotElementId: () => "div-gpt-ad-ad-id",
+				setTargeting: vi.fn(function () {
+					return this;
+				}),
+				setConfig: vi.fn(),
+				addService: vi.fn(function () {
+					return this;
+				}),
+			})),
+			display: vi.fn(),
+			destroySlots: vi.fn(),
+			pubads: () => ({
+				getSlots: () => [],
+				addEventListener: vi.fn(),
+				removeEventListener: vi.fn(),
+				refresh: vi.fn(),
+				isInitialLoadDisabled: () => false,
+			}),
+		};
+
+		render(
+			<WithAd
+				id={"ad-id"}
+				adPath={"/6355419/Travel"}
+				sizes={[[300, 250]]}
+				index={0}
+				frequency={2}
+				lazyLoad={true}
+			>
+				<div>Hello world</div>
+			</WithAd>,
+		);
+
+		expect(observers).toHaveLength(1);
+		expect(window.googletag.defineSlot).not.toHaveBeenCalled();
+		expect(window.googletag.display).not.toHaveBeenCalled();
+
+		act(() => observers[0].callback([{ isIntersecting: true }]));
+
+		expect(window.googletag.defineSlot).toHaveBeenCalledTimes(1);
+		expect(window.googletag.display).toHaveBeenCalledWith(
+			"div-gpt-ad-ad-id",
+		);
+		delete window.googletag;
+		delete globalThis.IntersectionObserver;
+		delete window.IntersectionObserver;
 	});
 });
