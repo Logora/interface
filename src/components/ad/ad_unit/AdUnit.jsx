@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import styles from "./AdUnit.module.scss";
 
 export const MIN_REFRESH_INTERVAL = 30000;
+export const LAZY_LOAD_ROOT_MARGIN = "200px 0px";
 
 export const AdUnit = ({
 	id,
@@ -11,50 +12,106 @@ export const AdUnit = ({
 	enableDidomi = false,
 	refresh = false,
 	refreshInterval = MIN_REFRESH_INTERVAL,
+	lazyLoad = false,
 }) => {
 	const divId = `div-gpt-ad-${id}`;
 	const slotRef = useRef(null);
+	const containerRef = useRef(null);
 	const timerRef = useRef(null);
 	const pendingRef = useRef(false);
 	const prevRef = useRef(null);
+	const [displayedSlot, setDisplayedSlot] = useState(() =>
+		lazyLoad === true ? null : { divId, lazyLoad: false },
+	);
+	const slotReady =
+		lazyLoad !== true ||
+		(displayedSlot !== null &&
+			displayedSlot.divId === divId &&
+			displayedSlot.lazyLoad === true);
 
 	useEffect(() => {
 		if (typeof window === "undefined" || !id || !adPath) {
 			return;
 		}
-		const googletag = window.googletag || (window.googletag = { cmd: [] });
 		let cancelled = false;
+		let observer = null;
+		let activated = false;
 
-		googletag.cmd.push(() => {
-			if (cancelled) {
+		const activate = () => {
+			if (cancelled || activated) {
 				return;
 			}
-			const pubads = googletag.pubads();
-			const stale = pubads
-				.getSlots()
-				.filter((slot) => slot.getSlotElementId() === divId);
-			if (stale.length > 0) {
-				googletag.destroySlots(stale);
+			activated = true;
+			const googletag = window.googletag || (window.googletag = { cmd: [] });
+			googletag.cmd.push(() => {
+				if (cancelled) {
+					return;
+				}
+				const pubads = googletag.pubads();
+				const stale = pubads
+					.getSlots()
+					.filter((slot) => slot.getSlotElementId() === divId);
+				if (stale.length > 0) {
+					googletag.destroySlots(stale);
+				}
+				const slot = googletag.defineSlot(adPath, sizes, divId);
+				if (!slot) {
+					return;
+				}
+				slot.setTargeting("origine", ["logora"]);
+				for (const [key, value] of Object.entries(targeting || {})) {
+					slot.setTargeting(key, value);
+				}
+				slot.setConfig({ collapseDiv: "ON_NO_FILL" });
+				slot.addService(pubads);
+				slotRef.current = slot;
+				googletag.display(divId);
+				if (pubads.isInitialLoadDisabled()) {
+					pubads.refresh([slot]);
+				}
+				const isLazy = lazyLoad === true;
+				setDisplayedSlot((current) =>
+					current !== null &&
+					current.divId === divId &&
+					current.lazyLoad === isLazy
+						? current
+						: { divId, lazyLoad: isLazy },
+				);
+			});
+		};
+
+		if (lazyLoad === true) {
+			const container =
+				containerRef.current ||
+				(typeof document !== "undefined"
+					? document.getElementById(divId)
+					: null);
+			if (typeof IntersectionObserver !== "function" || !container) {
+				activate();
+			} else {
+				observer = new IntersectionObserver(
+					(entries) => {
+						if (!entries.some((entry) => entry.isIntersecting)) {
+							return;
+						}
+						observer?.disconnect();
+						observer = null;
+						activate();
+					},
+					{ rootMargin: LAZY_LOAD_ROOT_MARGIN },
+				);
+				observer.observe(container);
 			}
-			const slot = googletag.defineSlot(adPath, sizes, divId);
-			if (!slot) {
-				return;
-			}
-			slot.setTargeting("origine", ["logora"]);
-			for (const [key, value] of Object.entries(targeting || {})) {
-				slot.setTargeting(key, value);
-			}
-			slot.setConfig({ collapseDiv: "ON_NO_FILL" });
-			slot.addService(pubads);
-			slotRef.current = slot;
-			googletag.display(divId);
-			if (pubads.isInitialLoadDisabled()) {
-				pubads.refresh([slot]);
-			}
-		});
+		} else {
+			activate();
+		}
 
 		return () => {
 			cancelled = true;
+			if (observer) {
+				observer.disconnect();
+				observer = null;
+			}
 			const slot = slotRef.current;
 			slotRef.current = null;
 			if (typeof window === "undefined" || !window.googletag || !slot) {
@@ -64,7 +121,7 @@ export const AdUnit = ({
 				window.googletag.destroySlots([slot]);
 			});
 		};
-	}, [id, adPath]);
+	}, [adPath, divId, id, lazyLoad]);
 
 	useEffect(() => {
 		const prev = prevRef.current;
@@ -74,7 +131,13 @@ export const AdUnit = ({
 			refresh === true &&
 			(prev.refresh !== true || prev.refreshInterval !== refreshInterval);
 		prevRef.current = { refresh, refreshInterval, divId };
-		if (typeof window === "undefined" || refresh !== true || !id || !adPath) {
+		if (
+			typeof window === "undefined" ||
+			refresh !== true ||
+			!id ||
+			!adPath ||
+			!slotReady
+		) {
 			return;
 		}
 		const googletag = window.googletag || (window.googletag = { cmd: [] });
@@ -159,13 +222,13 @@ export const AdUnit = ({
 					.removeEventListener("impressionViewable", registered);
 			});
 		};
-	}, [refresh, refreshInterval, divId]);
+	}, [refresh, refreshInterval, divId, lazyLoad, slotReady]);
 
 	if (!id || !adPath) {
 		return null;
 	}
 	if (enableDidomi === true) {
-		return (
+		const script = (
 			<script
 				type="didomi/html"
 				data-vendor="didomi:google"
@@ -176,10 +239,14 @@ export const AdUnit = ({
 				</div>
 			</script>
 		);
+		if (lazyLoad === true) {
+			return <div ref={containerRef}>{script}</div>;
+		}
+		return script;
 	}
 	return (
 		<div className={styles.adContainer}>
-			<div className={styles.adUnit} id={divId} />
+			<div className={styles.adUnit} id={divId} ref={containerRef} />
 		</div>
 	);
 };

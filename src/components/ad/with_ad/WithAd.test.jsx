@@ -179,4 +179,73 @@ describe("WithAd", () => {
 		);
 		delete window.googletag;
 	});
+
+	it("should forward the lazyLoad opt-in to the ad unit", () => {
+		const instances = [];
+		class MockIntersectionObserver {
+			constructor(callback, options) {
+				this.callback = callback;
+				this.options = options;
+				this.observe = vi.fn();
+				this.disconnect = vi.fn();
+				instances.push(this);
+			}
+			trigger(isIntersecting) {
+				this.callback([{ isIntersecting }]);
+			}
+		}
+		globalThis.IntersectionObserver = MockIntersectionObserver;
+		window.IntersectionObserver = MockIntersectionObserver;
+		window.googletag = {
+			cmd: { push: (fn) => fn() },
+			defineSlot: vi.fn(() => ({
+				getSlotElementId: () => "div-gpt-ad-ad-id-0",
+				setTargeting: vi.fn(function () {
+					return this;
+				}),
+				setConfig: vi.fn(),
+				addService: vi.fn(function () {
+					return this;
+				}),
+			})),
+			display: vi.fn(),
+			destroySlots: vi.fn(),
+			pubads: () => ({
+				getSlots: () => [],
+				addEventListener: vi.fn(),
+				removeEventListener: vi.fn(),
+				refresh: vi.fn(),
+				isInitialLoadDisabled: () => false,
+			}),
+		};
+
+		render(
+			<WithAd
+				id={"ad-id"}
+				adPath={"/6355419/Travel"}
+				sizes={[[300, 250]]}
+				index={0}
+				frequency={2}
+				lazyLoad={true}
+			>
+				<div>Hello world</div>
+			</WithAd>,
+		);
+
+		expect(instances).toHaveLength(1);
+		expect(instances[0].options.rootMargin).toBe("200px 0px");
+		expect(instances[0].observe).toHaveBeenCalledWith(
+			document.getElementById("div-gpt-ad-ad-id"),
+		);
+		expect(window.googletag.defineSlot).not.toHaveBeenCalled();
+		expect(window.googletag.display).not.toHaveBeenCalled();
+
+		instances[0].trigger(true);
+
+		expect(window.googletag.defineSlot).toHaveBeenCalledTimes(1);
+		expect(window.googletag.display).toHaveBeenCalledTimes(1);
+		delete globalThis.IntersectionObserver;
+		delete window.IntersectionObserver;
+		delete window.googletag;
+	});
 });

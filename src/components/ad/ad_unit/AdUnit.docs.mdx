@@ -14,6 +14,14 @@ restarts when the tab becomes visible again. When the page disabled initial
 load, the slot is refreshed once right after display so it is never left
 empty — even with `refresh` set to `false`.
 
+Lazy loading is opt-in (`lazyLoad`): the slot is defined and displayed only
+once its container approaches the viewport, using an `IntersectionObserver`
+scoped to that container. Until then no ad request is sent. This never calls
+global GPT settings (`enableSingleRequest`, `disableInitialLoad`,
+`collapseEmptyDivs`, `enableLazyLoad`) nor touches publisher-owned slots. When
+lazy loading is enabled, the per-slot refresh is armed only after the slot is
+displayed.
+
 It also handles the per-slot refresh and the configuration to respect the user's cookie consent.
 Consent is managed with didomi and is optional.
 
@@ -41,3 +49,4 @@ Consent is managed with didomi and is optional.
 | <font color='#4646c6'>enableDidomi</font> | <font color="#397300">boolean</font> | &cross; | false | <font color="grey">*Whether to wrap the slot for didomi consent*</font> |
 | <font color='#4646c6'>refresh</font> | <font color="#397300">boolean</font> | &cross; | false | <font color="grey">*Whether to refresh this slot after viewable impressions*</font> |
 | <font color='#4646c6'>refreshInterval</font> | <font color="#397300">integer</font> | &cross; | 30000 | <font color="grey">*Delay in ms before refreshing, clamped to a 30000 ms minimum*</font> |
+| <font color='#4646c6'>lazyLoad</font> | <font color="#397300">boolean</font> | &cross; | false | <font color="grey">*Whether to wait until the container approaches the viewport before defining and displaying the slot*</font> |
